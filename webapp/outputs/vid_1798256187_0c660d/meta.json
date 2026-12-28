@@ -1,0 +1,42 @@
+{
+  "job_id": "vid_1798256187_0c660d",
+  "title": "Gravity Height",
+  "topic": "Physics • Gravitation",
+  "created_at": 1798256187.6173973,
+  "status": "done",
+  "source": "image",
+  "openai_usage": {
+    "model": "gpt-6-luna",
+    "prompt_tokens": 1602,
+    "cached_tokens": 0,
+    "completion_tokens": 1395,
+    "reasoning_tokens": 0,
+    "total_tokens": 2997,
+    "input_cost_usd": 0.0001602,
+    "output_cost_usd": 0.0006975,
+    "total_cost_usd": 0.0008577,
+    "projected_per_1000_usd": 0.858,
+    "under_budget": true,
+    "under_1_50_per_1000": true,
+    "budget_cap_per_video_usd": 0.0012,
+    "tier": "90s Deep Dive",
+    "narration_words": 232,
+    "narration_chars": 1274,
+    "finish_reason": "stop"
+  },
+  "render": {
+    "mode": "canvas_live",
+    "has_audio": true,
+    "duration_seconds": 89.55,
+    "deepgram": {
+      "used": true,
+      "model": "aura-2-thalia-en",
+      "characters": 1274,
+      "raw_speech_sec": 90.36,
+      "tempo_speed": 1.029,
+      "cost_usd": 0.03822
+    }
+  },
+  "has_audio": true,
+  "has_video": false
+}

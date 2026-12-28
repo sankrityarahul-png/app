@@ -1,0 +1,70 @@
+{
+  "mode": "luna_canvas",
+  "title": "Projectile Motion Made Clear",
+  "topic": "Physics • Projectile Motion",
+  "concept": {
+    "name": "Projectile Motion Made Clear",
+    "golden_rule": "Horizontal speed stays constant while gravity steadily bends the path downward."
+  },
+  "scenes": [
+    {
+      "id": 1,
+      "heading": "Launch From Ground",
+      "narration": "A ball leaves the ground with forward speed and an upward push, beginning its curved journey.",
+      "formula": "Initial velocity: u",
+      "start_sec": 0.0,
+      "audio_sec": 5.803,
+      "end_sec": 10.0
+    },
+    {
+      "id": 2,
+      "heading": "Two Motions Together",
+      "narration": "Its forward motion continues steadily, while gravity pulls the ball downward every moment.",
+      "formula": "vx = constant",
+      "start_sec": 10.0,
+      "audio_sec": 6.396,
+      "end_sec": 20.0
+    },
+    {
+      "id": 3,
+      "heading": "Curved Flight Path",
+      "narration": "Together, these motions make a smooth parabola, rather than a straight line through the air.",
+      "formula": "y = x tanθ − gx²/(2u²cos²θ)",
+      "start_sec": 20.0,
+      "audio_sec": 5.759,
+      "end_sec": 30.0
+    },
+    {
+      "id": 4,
+      "heading": "Highest Point",
+      "narration": "At the top, upward speed becomes zero, but forward speed still carries the ball onward.",
+      "formula": "vy = 0; vx = u cosθ",
+      "start_sec": 30.0,
+      "audio_sec": 6.894,
+      "end_sec": 40.0
+    },
+    {
+      "id": 5,
+      "heading": "Falling Toward Earth",
+      "narration": "After the peak, gravity increases downward speed, bringing the ball back toward the ground.",
+      "formula": "vy = u sinθ − gt",
+      "start_sec": 40.0,
+      "audio_sec": 6.347,
+      "end_sec": 50.0
+    },
+    {
+      "id": 6,
+      "heading": "Range Depends On",
+      "narration": "On level ground, launch speed and angle set the range; air resistance can change it.",
+      "formula": "R = u² sin(2θ)/g",
+      "start_sec": 50.0,
+      "audio_sec": 6.762,
+      "end_sec": 60.0
+    }
+  ],
+  "code": "function draw(ctx,W,H,s,p,t,h){\n  const dark=\"#0f241a\", green=\"#059669\", sky=\"#0284c7\", amber=\"#d97706\", red=\"#e11d48\";\n  h.bg(\"#eef8ff\",\"#f8fcff\"); h.banner([\"Launch From Ground\",\"Two Motions Together\",\"Curved Flight Path\",\"Highest Point\",\"Falling Toward Earth\",\"Range Depends On\"][s],green,dark);\n  h.grid(34,\"#dbeaf0\");\n  const ground=354, ox=150, oy=ground, u=170, ang=Math.PI/4, g=190;\n  h.line(70,ground,850,ground,dark,3);\n  for(let x=78;x<850;x+=28){h.line(x,ground,x-5,ground+8,\"#7aa98a\",2);}\n  const q=h.prog(p,.03,.98), tau=1.55*q, vx=u*Math.cos(ang), vy=u*Math.sin(ang);\n  const px=ox+vx*tau, py=oy-(vy*tau-.5*g*tau*tau);\n  h.line(ox,oy,ox+92*Math.cos(ang),oy-92*Math.sin(ang),amber,3);\n  h.txt(\"launch\",ox+47,oy-69,14,dark,\"center\",true);\n  const pts=[];\n  for(let i=0;i<=36;i++){let z=i/36*1.55;pts.push([ox+vx*z,oy-(vy*z-.5*g*z*z)]);}\n  h.curve(pts,sky,3);\n  h.circle(px,py,10,red,\"#fff\",2); h.glow(px,py,20,red,.22);\n  if(s===0){\n    h.arrow(px,py,px+56,py,green,\"forward\",3); h.arrow(px,py,px,py-54,amber,\"upward\",3);\n    h.txt(\"A ball begins its journey\",ox+250,135,22,dark,\"center\",true);\n  }else if(s===1){\n    h.arrow(px,py,px+65,py,green,\"vx\",3); h.arrow(px,py,px,py+48,red,\"gravity\",3);\n    h.txt(\"steady forward • downward pull\",500,128,20,dark,\"center\",true);\n    h.wave(ox,ground-16,px,ground-16,5,2,t,green,2);\n  }else if(s===2){\n    h.txt(\"one path from two motions\",500,127,20,dark,\"center\",true);\n    h.line(ox,ground,px,ground,\"#94a3b8\",1,[4,5]);\n    h.line(px,ground,px,py,\"#94a3b8\",1,[4,5]);\n    h.txt(\"x\",px-20,ground-9,16,sky,\"center\",true); h.txt(\"y\",px+15,(ground+py)/2,16,amber,\"center\",true);\n  }else if(s===3){\n    const apex=oy+vy*vy/(2*g);\n    h.line(ox,apex,px,apex,\"#94a3b8\",1,[4,5]);\n    h.circle(ox+vx*vy/g,apex,5,amber);\n    h.arrow(px,py,px+58,py,green,\"still forward\",3);\n    h.txt(\"upward speed reaches zero\",500,127,20,dark,\"center\",true);\n  }else if(s===4){\n    h.arrow(px,py,px,py+58,red,\"downward speed grows\",3);\n    h.txt(\"gravity bends the path down\",500,127,20,dark,\"center\",true);\n  }else{\n    h.line(ox,ground+24,px,ground+24,amber,3);\n    h.arrow(ox,ground+24,px,ground+24,amber,\"range\",3);\n    h.txt(\"launch angle and speed matter\",500,127,20,dark,\"center\",true);\n    h.txt(\"air can alter the distance\",500,157,16,\"#52666b\",\"center\",false);\n  }\n  h.hud(W-240,16,\"FLIGHT DATA\",[\n    \"scene \"+(s+1)+\" / 6\",\n    \"forward speed: constant\",\n    \"gravity: downward\",\n    \"progress: \"+Math.round(q*100)+\"%\"\n  ],green,false);\n}",
+  "target_duration_sec": 60,
+  "presentation_style": "teacher_callout",
+  "equal_slots": true,
+  "duration_seconds": 60.0
+}

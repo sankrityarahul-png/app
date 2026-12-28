@@ -1,0 +1,42 @@
+{
+  "job_id": "vid_1798261918_2da2ff",
+  "title": "Pulley Mass Ratio",
+  "topic": "Physics • Newton’s Laws",
+  "created_at": 1798261918.4952126,
+  "status": "done",
+  "source": "image",
+  "openai_usage": {
+    "model": "gpt-6-luna",
+    "prompt_tokens": 1249,
+    "cached_tokens": 0,
+    "completion_tokens": 1393,
+    "reasoning_tokens": 0,
+    "total_tokens": 2642,
+    "input_cost_usd": 0.0001249,
+    "output_cost_usd": 0.0006965,
+    "total_cost_usd": 0.0008214,
+    "projected_per_1000_usd": 0.821,
+    "under_budget": true,
+    "under_1_50_per_1000": true,
+    "budget_cap_per_video_usd": 0.0012,
+    "tier": "90s Deep Dive",
+    "narration_words": 323,
+    "narration_chars": 1697,
+    "finish_reason": "stop"
+  },
+  "render": {
+    "mode": "canvas_live",
+    "has_audio": true,
+    "duration_seconds": 131.27,
+    "deepgram": {
+      "used": true,
+      "model": "aura-2-thalia-en",
+      "characters": 1697,
+      "raw_speech_sec": 122.52,
+      "tempo_speed": 0.96,
+      "cost_usd": 0.05091
+    }
+  },
+  "has_audio": true,
+  "has_video": false
+}

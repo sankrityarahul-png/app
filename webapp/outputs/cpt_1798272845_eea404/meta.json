@@ -1,0 +1,43 @@
+{
+  "job_id": "cpt_1798272845_eea404",
+  "title": "Understanding Ohm's Law",
+  "topic": "Physics • Electricity",
+  "mode": "concept",
+  "created_at": 1798272845.4797254,
+  "status": "done",
+  "source": "concept",
+  "openai_usage": {
+    "model": "gpt-6-luna",
+    "prompt_tokens": 514,
+    "cached_tokens": 0,
+    "completion_tokens": 694,
+    "reasoning_tokens": 0,
+    "total_tokens": 1208,
+    "input_cost_usd": 5.14e-05,
+    "output_cost_usd": 0.000347,
+    "total_cost_usd": 0.0003984,
+    "projected_per_1000_usd": 0.398,
+    "under_budget": true,
+    "under_1_50_per_1000": true,
+    "budget_cap_per_video_usd": 0.001,
+    "tier": "60s Standard",
+    "narration_words": 101,
+    "narration_chars": 589,
+    "finish_reason": "stop"
+  },
+  "render": {
+    "mode": "canvas_live",
+    "has_audio": true,
+    "duration_seconds": 60.0,
+    "deepgram": {
+      "used": true,
+      "model": "aura-2-thalia-en",
+      "characters": 589,
+      "raw_speech_sec": 41.44,
+      "tempo_speed": 0.905,
+      "cost_usd": 0.01767
+    }
+  },
+  "has_audio": true,
+  "has_video": false
+}

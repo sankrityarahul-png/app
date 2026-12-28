@@ -1,0 +1,175 @@
+{
+  "mode": "question",
+  "title": "Ball Thrown Upward",
+  "topic": "Physics • Motion",
+  "question": {
+    "short_prompt": "A ball starts at 20 m/s; take g = 10 m/s². Find height and times.",
+    "given_terms": [
+      "m = 2 kg (mass; not needed in these motion formulas)",
+      "u = 20 m/s upward (initial speed)",
+      "g = 10 m/s² downward; take upward as positive",
+      "At maximum height, v = 0 m/s",
+      "Find: H, t_up and total flight time T"
+    ],
+    "formula_box": "v = u − gt ; H = ut_up − ½gt_up² ; T = 2t_up",
+    "formula_terms": [
+      "u = starting speed upward (m/s)",
+      "v = speed at the top (m/s)",
+      "g = downward acceleration due to gravity (m/s²)",
+      "t_up = time going upward (s)",
+      "H = maximum height (m); T = total flight time (s)"
+    ],
+    "correct_answer": "H = 20 m; t_up = 2 s; T = 4 s",
+    "concept_rule": "At the top, upward speed is zero; for a ball returning to its starting level, total flight time is twice upward time."
+  },
+  "scenes": [
+    {
+      "id": 1,
+      "kind": "question_intro",
+      "heading": "Read Given Values",
+      "narration": "First, list the values and targets. The ball starts upward, and gravity acts downward throughout its flight.",
+      "formula": "u = 20 m/s; g = 10 m/s²; v at top = 0 m/s",
+      "eqs": [
+        {
+          "eq": "Given: m = 2 kg, u = 20 m/s, g = 10 m/s²",
+          "why": "The mass is given, but these motion formulas do not need mass."
+        },
+        {
+          "eq": "Find: H, t_up and T",
+          "why": "We need the highest point, upward time, and whole flight time."
+        }
+      ],
+      "result": "Known values and three targets listed",
+      "vis": {
+        "sim": "none"
+      },
+      "start_sec": 0.0,
+      "audio_sec": 7.803,
+      "end_sec": 8.253
+    },
+    {
+      "id": 2,
+      "kind": "formula_choice",
+      "heading": "Choose Motion Formulas",
+      "narration": "At the highest point, speed becomes zero. Use this fact to find upward time, then height and full flight time.",
+      "formula": "v = u − gt ; H = ut_up − ½gt_up² ; T = 2t_up",
+      "eqs": [
+        {
+          "eq": "v = final speed; u = starting speed; g = gravity; t_up = upward time",
+          "why": "These letters describe speed, gravity, time, and height in metres."
+        },
+        {
+          "eq": "Use v = u − gt; then height formula and T = 2t_up",
+          "why": "Gravity slows the rise; equal-level return makes total time twice upward time."
+        }
+      ],
+      "result": "Formulas match the top point and return to start",
+      "vis": {
+        "sim": "none"
+      },
+      "start_sec": 8.253,
+      "audio_sec": 7.668,
+      "end_sec": 16.371
+    },
+    {
+      "id": 3,
+      "kind": "simplify",
+      "heading": "Find Upward Time",
+      "narration": "At the top, put speed equal to zero. Rearrange the speed rule to find time by dividing by gravity.",
+      "formula": "v = u − gt_up  ⇒  t_up = (u − v)/g",
+      "eqs": [
+        {
+          "eq": "v = u − gt_up",
+          "why": "This rule links starting speed, top speed, gravity, and upward time."
+        },
+        {
+          "eq": "gt_up = u − v; so t_up = (u − v)/g",
+          "why": "Move the time term across, then divide both sides by gravity."
+        }
+      ],
+      "result": "Upward time formula ready",
+      "vis": {
+        "sim": "none"
+      },
+      "start_sec": 16.371,
+      "audio_sec": 7.133,
+      "end_sec": 23.953
+    },
+    {
+      "id": 4,
+      "kind": "substitution",
+      "heading": "Put In Values",
+      "narration": "Now put the given speeds and gravity into the time rule. The top speed is zero, so that part drops out.",
+      "formula": "t_up = (u − v)/g",
+      "eqs": [
+        {
+          "eq": "t_up = (20 m/s − 0 m/s)/(10 m/s²)",
+          "why": "Replace u with twenty, v with zero, and g with ten here."
+        },
+        {
+          "eq": "t_up = 20 m/s ÷ 10 m/s²",
+          "why": "Subtracting zero leaves twenty metres per second in the numerator."
+        }
+      ],
+      "result": "t_up = 20 m/s ÷ 10 m/s²",
+      "vis": {
+        "sim": "none"
+      },
+      "start_sec": 23.953,
+      "audio_sec": 7.403,
+      "end_sec": 31.806
+    },
+    {
+      "id": 5,
+      "kind": "calculation",
+      "heading": "Calculate Height",
+      "narration": "Divide to get two seconds upward. Then use that time in the height rule, keeping every number and unit.",
+      "formula": "t_up = 20/10 = 2 s ; H = ut_up − ½gt_up²",
+      "eqs": [
+        {
+          "eq": "20 m/s ÷ 10 m/s² = 2 s",
+          "why": "Twenty divided by ten is two; speed divided by acceleration gives seconds."
+        },
+        {
+          "eq": "H = 20 × 2 − ½ × 10 × 2² = 40 − 20 = 20 m",
+          "why": "Square two, multiply each height term, then subtract twenty from forty."
+        }
+      ],
+      "result": "t_up = 2 s; H = 20 m",
+      "vis": {
+        "sim": "none"
+      },
+      "start_sec": 31.806,
+      "audio_sec": 6.491,
+      "end_sec": 38.747
+    },
+    {
+      "id": 6,
+      "kind": "verification",
+      "heading": "Check Full Flight",
+      "narration": "Check units: height is metres, and times are seconds. The ball returns to its starting level, so double upward time.",
+      "formula": "T = 2t_up",
+      "eqs": [
+        {
+          "eq": "T = 2 × 2 s = 4 s",
+          "why": "The fall takes the same time as the rise when start and finish levels match."
+        },
+        {
+          "eq": "Answers: H = 20 m; t_up = 2 s; T = 4 s",
+          "why": "The units and results agree with the given answer key for this question."
+        }
+      ],
+      "result": "Final: 20 m; 2 s upward; 4 s total",
+      "vis": {
+        "sim": "none"
+      },
+      "start_sec": 38.747,
+      "audio_sec": 8.947,
+      "end_sec": 48.245
+    }
+  ],
+  "text_only": true,
+  "target_duration_sec": 60,
+  "presentation_style": "text_only",
+  "duration_seconds": 48.245
+}

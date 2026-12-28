@@ -1,0 +1,42 @@
+{
+  "job_id": "vid_1798203870_e837ce",
+  "title": "Falling From Space",
+  "topic": "Physics • Gravitation",
+  "created_at": 1798203870.0726848,
+  "status": "done",
+  "source": "image",
+  "openai_usage": {
+    "model": "gpt-6-luna",
+    "prompt_tokens": 904,
+    "cached_tokens": 0,
+    "completion_tokens": 1217,
+    "reasoning_tokens": 0,
+    "total_tokens": 2121,
+    "input_cost_usd": 9.04e-05,
+    "output_cost_usd": 0.0006085,
+    "total_cost_usd": 0.0006989,
+    "projected_per_1000_usd": 0.699,
+    "under_budget": true,
+    "under_1_50_per_1000": true,
+    "budget_cap_per_video_usd": 0.0012,
+    "tier": "90s Deep Dive",
+    "narration_words": 362,
+    "narration_chars": 2140,
+    "finish_reason": "stop"
+  },
+  "render": {
+    "mode": "canvas_live",
+    "has_audio": true,
+    "duration_seconds": 111.86,
+    "deepgram": {
+      "used": true,
+      "model": "aura-2-thalia-en",
+      "characters": 2140,
+      "raw_speech_sec": 151.92,
+      "tempo_speed": 1.38,
+      "cost_usd": 0.0642
+    }
+  },
+  "has_audio": true,
+  "has_video": false
+}

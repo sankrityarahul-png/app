@@ -1,0 +1,42 @@
+{
+  "job_id": "vid_1798202428_a6df61",
+  "title": "Falling From Earth Radius",
+  "topic": "Physics • Gravitation",
+  "created_at": 1798202428.693938,
+  "status": "done",
+  "source": "image",
+  "openai_usage": {
+    "model": "gpt-6-luna",
+    "prompt_tokens": 1042,
+    "cached_tokens": 1039,
+    "completion_tokens": 1228,
+    "reasoning_tokens": 0,
+    "total_tokens": 2270,
+    "input_cost_usd": 1.07e-05,
+    "output_cost_usd": 0.000614,
+    "total_cost_usd": 0.0006247,
+    "projected_per_1000_usd": 0.625,
+    "under_budget": true,
+    "under_1_50_per_1000": true,
+    "budget_cap_per_video_usd": 0.0008,
+    "tier": "60s Standard",
+    "narration_words": 160,
+    "narration_chars": 922,
+    "finish_reason": "stop"
+  },
+  "render": {
+    "mode": "canvas_live",
+    "has_audio": true,
+    "duration_seconds": 59.53,
+    "deepgram": {
+      "used": true,
+      "model": "aura-2-thalia-en",
+      "characters": 922,
+      "raw_speech_sec": 63.88,
+      "tempo_speed": 1.099,
+      "cost_usd": 0.02766
+    }
+  },
+  "has_audio": true,
+  "has_video": false
+}

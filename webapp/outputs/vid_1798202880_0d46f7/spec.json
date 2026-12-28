@@ -1,0 +1,237 @@
+{
+  "mode": "question",
+  "title": "Magnetic Force Direction",
+  "topic": "Physics • Magnetism",
+  "question": {
+    "short_prompt": "q = 4.0 μC, v = 4.0 × 10⁶ m/s along +y, B = 2k̂ T; find x",
+    "correct_answer": "x = 0 N",
+    "concept_rule": "Magnetic force is q(v × B), perpendicular to velocity and field."
+  },
+  "scenes": [
+    {
+      "id": 1,
+      "kind": "question_intro",
+      "heading": "Read The Setup",
+      "narration": "A four microcoulomb charge moves at four times ten to the sixth metres per second along positive y. The magnetic field points along positive z, with strength two teslas. We need the x-component of the force.",
+      "eqs": [
+        {
+          "eq": "q = 4.0 × 10⁻⁶ C, v = 4.0 × 10⁶ m/s",
+          "why": "Convert charge and record speed"
+        },
+        {
+          "eq": "B = 2k̂ T; find Fₓ",
+          "why": "Identify field and requested component"
+        }
+      ],
+      "formula": "F = q(v × B)",
+      "vis": {
+        "sim": "actors",
+        "actors": [
+          "person",
+          "magnet"
+        ],
+        "links": [
+          {
+            "from": 0,
+            "to": 1,
+            "type": "force",
+            "dir": "fwd"
+          }
+        ],
+        "focus": 0,
+        "callout": "Velocity along +y"
+      },
+      "start_sec": 0.0,
+      "audio_sec": 12.379,
+      "end_sec": 12.559
+    },
+    {
+      "id": 2,
+      "kind": "concept_step",
+      "heading": "Use Cross Product",
+      "narration": "The magnetic force follows the cross product of velocity and magnetic field, multiplied by charge. Since positive y crossed with positive z points positive x, the force lies entirely along x.",
+      "eqs": [
+        {
+          "eq": "v = vĵ; B = 2k̂",
+          "why": "Write directions with unit vectors"
+        },
+        {
+          "eq": "ĵ × k̂ = î",
+          "why": "Use right-hand-rule direction"
+        }
+      ],
+      "formula": "ĵ × k̂ = î",
+      "vis": {
+        "sim": "actors",
+        "actors": [
+          "person",
+          "magnet"
+        ],
+        "links": [
+          {
+            "from": 0,
+            "to": 1,
+            "type": "force",
+            "dir": "fwd"
+          }
+        ],
+        "focus": 0,
+        "callout": "Force points +x"
+      },
+      "start_sec": 12.559,
+      "audio_sec": 12.208,
+      "end_sec": 24.947
+    },
+    {
+      "id": 3,
+      "kind": "solve_step",
+      "heading": "Find Force Magnitude",
+      "narration": "The velocity and field are perpendicular, so the sine of their angle is one. Therefore, force magnitude equals charge times speed times field strength.",
+      "eqs": [
+        {
+          "eq": "|F| = |q|vB sin 90°",
+          "why": "Apply magnetic force magnitude"
+        },
+        {
+          "eq": "|F| = (4.0 × 10⁻⁶)(4.0 × 10⁶)(2)(1) N",
+          "why": "Substitute perpendicular field values"
+        }
+      ],
+      "formula": "|F| = |q|vB sin θ",
+      "vis": {
+        "sim": "actors",
+        "actors": [
+          "person",
+          "magnet"
+        ],
+        "links": [
+          {
+            "from": 0,
+            "to": 1,
+            "type": "force",
+            "dir": "fwd"
+          }
+        ],
+        "focus": 0,
+        "callout": "Perpendicular directions"
+      },
+      "start_sec": 24.947,
+      "audio_sec": 8.367,
+      "end_sec": 33.494
+    },
+    {
+      "id": 4,
+      "kind": "solve_step",
+      "heading": "Evaluate Product",
+      "narration": "The powers of ten cancel. Multiply four by four by two to get thirty-two, so the force magnitude is thirty-two newtons.",
+      "eqs": [
+        {
+          "eq": "(4.0 × 10⁻⁶)(4.0 × 10⁶) = 16",
+          "why": "Cancel powers of ten"
+        },
+        {
+          "eq": "|F| = 16 × 2 = 32 N",
+          "why": "Multiply remaining factors"
+        }
+      ],
+      "formula": "|F| = 32 N",
+      "vis": {
+        "sim": "actors",
+        "actors": [
+          "person",
+          "magnet"
+        ],
+        "links": [
+          {
+            "from": 0,
+            "to": 1,
+            "type": "force",
+            "dir": "fwd"
+          }
+        ],
+        "focus": 0,
+        "callout": "Magnitude is 32 N"
+      },
+      "start_sec": 33.494,
+      "audio_sec": 6.571,
+      "end_sec": 40.245
+    },
+    {
+      "id": 5,
+      "kind": "solve_step",
+      "heading": "Assign The Sign",
+      "narration": "Both the charge and the direction are positive, so the force points along positive x. Its x-component is positive thirty-two newtons, not negative.",
+      "eqs": [
+        {
+          "eq": "F = +32 î N",
+          "why": "Positive charge keeps direction"
+        },
+        {
+          "eq": "Fₓ = +32 N",
+          "why": "Read the x-component"
+        }
+      ],
+      "formula": "Fₓ = +|F|",
+      "vis": {
+        "sim": "actors",
+        "actors": [
+          "person",
+          "magnet"
+        ],
+        "links": [
+          {
+            "from": 0,
+            "to": 1,
+            "type": "force",
+            "dir": "fwd"
+          }
+        ],
+        "focus": 0,
+        "callout": "Positive x component"
+      },
+      "start_sec": 40.245,
+      "audio_sec": 8.484,
+      "end_sec": 48.909
+    },
+    {
+      "id": 6,
+      "kind": "answer_reveal",
+      "heading": "State The Answer",
+      "narration": "The question writes the force as x times the unit vector i newtons. Comparing with the calculated force, x equals thirty-two. The final answer is thirty-two.",
+      "eqs": [
+        {
+          "eq": "F = x î N = 32 î N",
+          "why": "Match given force notation"
+        },
+        {
+          "eq": "x = 32",
+          "why": "Read off the coefficient"
+        }
+      ],
+      "formula": "x = 32",
+      "vis": {
+        "sim": "actors",
+        "actors": [
+          "person",
+          "magnet"
+        ],
+        "links": [
+          {
+            "from": 0,
+            "to": 1,
+            "type": "force",
+            "dir": "fwd"
+          }
+        ],
+        "focus": 0,
+        "callout": "Answer: 32"
+      },
+      "start_sec": 48.909,
+      "audio_sec": 10.216,
+      "end_sec": 59.575
+    }
+  ],
+  "target_duration_sec": 60,
+  "presentation_style": "teacher_callout",
+  "duration_seconds": 59.575
+}

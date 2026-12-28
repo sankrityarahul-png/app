@@ -1,0 +1,174 @@
+{
+  "mode": "question",
+  "title": "Gravity Height",
+  "topic": "Physics • Gravitation",
+  "question": {
+    "short_prompt": "At what height above Earth does gravity become g/9?",
+    "formula_box": "g_h = g(R/(R+h))²",
+    "terms": [
+      "g_h = gravity at height h (g/9)",
+      "g = surface gravity",
+      "R = Earth's radius",
+      "h = height above Earth's surface (?)"
+    ],
+    "correct_answer": "h = 2R (option 3)",
+    "concept_rule": "Gravity weakens with the square of distance from Earth's center."
+  },
+  "scenes": [
+    {
+      "id": 1,
+      "kind": "question_intro",
+      "heading": "What We Seek",
+      "narration": "Imagine climbing away from Earth: gravity gets weaker because you are farther from its center. We want the height where it is exactly one ninth of surface gravity.",
+      "eqs": [
+        {
+          "eq": "Given: g_h = g/9; find h",
+          "why": "The question compares gravity at altitude with gravity at the surface, so we need their distance relationship."
+        }
+      ],
+      "formula": "Given: g_h = g/9; find h",
+      "vis": {
+        "sim": "none"
+      },
+      "start_sec": 0.0,
+      "audio_sec": 8.905,
+      "end_sec": 9.085
+    },
+    {
+      "id": 2,
+      "kind": "formula",
+      "heading": "Gravity Rule",
+      "narration": "Here g_h means gravity at height h, g means surface gravity, R is Earth’s radius, and h is altitude. Gravity follows inverse-square distance because spreading influence over a larger sphere weakens it.",
+      "eqs": [
+        {
+          "eq": "g_h = g(R/(R+h))²",
+          "why": "The distance from Earth's center is R plus h; inverse-square weakening makes gravity scale as the squared distance ratio."
+        }
+      ],
+      "formula": "g_h = g(R/(R+h))²",
+      "vis": {
+        "sim": "none"
+      },
+      "start_sec": 9.085,
+      "audio_sec": 13.682,
+      "end_sec": 22.947
+    },
+    {
+      "id": 3,
+      "kind": "setup",
+      "heading": "Name Each Term",
+      "narration": "We know g_h equals g divided by nine. Earth’s radius R stays in the formula, and h is the unknown height above the surface—not distance from the center.",
+      "eqs": [
+        {
+          "eq": "g_h = g/9; R = Earth's radius; h = ?",
+          "why": "Keeping altitude h distinct from center-distance R plus h prevents the most common setup mistake."
+        }
+      ],
+      "formula": "g_h = g/9",
+      "vis": {
+        "sim": "none"
+      },
+      "start_sec": 22.947,
+      "audio_sec": 11.271,
+      "end_sec": 34.398
+    },
+    {
+      "id": 4,
+      "kind": "substitution",
+      "heading": "Insert The Ratio",
+      "narration": "Now place the known gravity ratio into the rule: g divided by nine equals g times the radius ratio squared. Both sides contain the same surface gravity.",
+      "eqs": [
+        {
+          "eq": "g/9 = g(R/(R+h))²",
+          "why": "This sets the requested weakened gravity equal to the inverse-square prediction at the unknown altitude."
+        }
+      ],
+      "formula": "g/9 = g(R/(R+h))²",
+      "vis": {
+        "sim": "none"
+      },
+      "start_sec": 34.398,
+      "audio_sec": 10.427,
+      "end_sec": 45.005
+    },
+    {
+      "id": 5,
+      "kind": "simplification",
+      "heading": "Cancel And Root",
+      "narration": "Divide both sides by g, since surface gravity is nonzero. Then take the positive square root: distances are positive, so the radius ratio is one third.",
+      "eqs": [
+        {
+          "eq": "1/9 = (R/(R+h))²; therefore R/(R+h) = 1/3",
+          "why": "Canceling g removes the shared scale, and the positive root matches physical distances."
+        }
+      ],
+      "formula": "1/9 = (R/(R+h))²",
+      "vis": {
+        "sim": "none"
+      },
+      "start_sec": 45.005,
+      "audio_sec": 9.843,
+      "end_sec": 55.028
+    },
+    {
+      "id": 6,
+      "kind": "math",
+      "heading": "Solve For Height",
+      "narration": "Cross-multiply: three R equals R plus h. Subtract R from each side, leaving h equals two R. So the altitude is twice Earth’s radius.",
+      "eqs": [
+        {
+          "eq": "3R = R+h; h = 3R−R = 2R",
+          "why": "Cross-multiplication clears the fraction; subtracting R isolates altitude beyond Earth's surface."
+        }
+      ],
+      "formula": "h = 2R",
+      "vis": {
+        "sim": "none"
+      },
+      "start_sec": 55.028,
+      "audio_sec": 10.034,
+      "end_sec": 65.242
+    },
+    {
+      "id": 7,
+      "kind": "answer",
+      "heading": "Choose Option Three",
+      "narration": "The answer is option three: two R. Notice the distance from Earth’s center is then R plus two R, or three R, which is the distance needed for gravity to fall to one ninth.",
+      "eqs": [
+        {
+          "eq": "h = 2R → option (3)",
+          "why": "The requested height is measured above the surface, so it is two radii, not three."
+        }
+      ],
+      "formula": "h = 2R",
+      "vis": {
+        "sim": "none"
+      },
+      "start_sec": 65.242,
+      "audio_sec": 11.004,
+      "end_sec": 76.427
+    },
+    {
+      "id": 8,
+      "kind": "check",
+      "heading": "Check The Result",
+      "narration": "Check by putting h equals two R back in: R plus h is three R, so the ratio is one third; squaring gives one ninth. Units also work: R and h are lengths.",
+      "eqs": [
+        {
+          "eq": "g_h = g(R/3R)² = g(1/3)² = g/9",
+          "why": "Substitution reproduces the target gravity exactly, and multiplying a radius by two still gives a length."
+        }
+      ],
+      "formula": "g_h = g(R/(R+h))²",
+      "vis": {
+        "sim": "none"
+      },
+      "start_sec": 76.427,
+      "audio_sec": 12.672,
+      "end_sec": 89.548
+    }
+  ],
+  "target_duration_sec": 90,
+  "presentation_style": "teacher_callout",
+  "duration_seconds": 89.548
+}

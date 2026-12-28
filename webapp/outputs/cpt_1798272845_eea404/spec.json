@@ -1,0 +1,108 @@
+{
+  "mode": "concept",
+  "title": "Understanding Ohm's Law",
+  "topic": "Physics • Electricity",
+  "concept": {
+    "name": "Ohm's Law",
+    "summary": "Ohm's Law connects voltage, current, and resistance in an electric circuit. It helps us calculate one when the other two are known.",
+    "formula_box": "V = I × R",
+    "golden_rule": "Voltage equals current multiplied by resistance."
+  },
+  "scenes": [
+    {
+      "id": 1,
+      "heading": "The Main Idea",
+      "narration": "Ohm's Law explains how voltage, current, and resistance work together in a simple electric circuit.",
+      "explanation": "Voltage pushes electric charge through a circuit. Current tells how much charge flows. Resistance makes that flow harder.",
+      "points": [
+        "Voltage provides the push",
+        "Resistance slows electric flow"
+      ],
+      "example": "A battery pushes current through a small torch bulb.",
+      "formula": "V = I × R",
+      "start_sec": 0.0,
+      "audio_sec": 5.945,
+      "end_sec": 10.0
+    },
+    {
+      "id": 2,
+      "heading": "Know The Letters",
+      "narration": "The formula is V equals I times R. V means voltage, I means current, and R means resistance.",
+      "explanation": "Voltage is measured in volts, current in amperes, and resistance in ohms. These units help us read circuit values correctly.",
+      "points": [
+        "V is measured in volts",
+        "R is measured in ohms"
+      ],
+      "example": "A circuit may have 6 volts and 3 ohms.",
+      "formula": "V = I × R",
+      "start_sec": 10.0,
+      "audio_sec": 9.462,
+      "end_sec": 20.0
+    },
+    {
+      "id": 3,
+      "heading": "Set Up Example",
+      "narration": "Suppose a small circuit has six volts and resistance of three ohms. We will find its current.",
+      "explanation": "We know voltage is 6 volts and resistance is 3 ohms. The missing value is current, so rearrange the rule.",
+      "points": [
+        "Known: voltage is 6 V",
+        "Known: resistance is 3 Ω"
+      ],
+      "example": "Given V = 6 V and R = 3 Ω, find I.",
+      "formula": "I = V ÷ R",
+      "start_sec": 20.0,
+      "audio_sec": 6.033,
+      "end_sec": 30.0
+    },
+    {
+      "id": 4,
+      "heading": "Put In Numbers",
+      "narration": "To find current, divide voltage by resistance. Replace the letters with six and three, keeping the units.",
+      "explanation": "From V = I × R, divide both sides by R. This gives I = V ÷ R, the rule for finding current.",
+      "points": [
+        "Divide voltage by resistance",
+        "Keep the units with values"
+      ],
+      "example": "I = 6 V ÷ 3 Ω.",
+      "formula": "I = V ÷ R",
+      "start_sec": 30.0,
+      "audio_sec": 7.804,
+      "end_sec": 40.0
+    },
+    {
+      "id": 5,
+      "heading": "Solve The Calculation",
+      "narration": "Six divided by three equals two. The current in this circuit is two amperes, written as two A.",
+      "explanation": "The calculation gives 2 amperes. This means charge flows at a rate of two amperes through the circuit.",
+      "points": [
+        "Current is 2 amperes",
+        "Write amperes as A"
+      ],
+      "example": "6 ÷ 3 = 2 A.",
+      "formula": "I = 2 A",
+      "start_sec": 40.0,
+      "audio_sec": 8.348,
+      "end_sec": 50.0
+    },
+    {
+      "id": 6,
+      "heading": "Check The Result",
+      "narration": "Check by multiplying current and resistance. Two times three equals six volts, matching the given voltage.",
+      "explanation": "Putting the answer back into V = I × R confirms it. The calculated voltage matches the starting value, so the answer fits.",
+      "points": [
+        "Check with the original formula",
+        "Matching values confirm the answer"
+      ],
+      "example": "2 A × 3 Ω = 6 V.",
+      "formula": "V = I × R",
+      "start_sec": 50.0,
+      "audio_sec": 7.848,
+      "end_sec": 60.0
+    }
+  ],
+  "text_only": true,
+  "target_duration_sec": 60,
+  "presentation_style": "text_only",
+  "equal_slots": true,
+  "duration_seconds": 60.0
+}

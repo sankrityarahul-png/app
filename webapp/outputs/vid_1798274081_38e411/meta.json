@@ -1,0 +1,42 @@
+{
+  "job_id": "vid_1798274081_38e411",
+  "title": "Ball Thrown Upward",
+  "topic": "Physics • Motion",
+  "created_at": 1798274081.1042464,
+  "status": "done",
+  "source": "text",
+  "openai_usage": {
+    "model": "gpt-6-luna",
+    "prompt_tokens": 855,
+    "cached_tokens": 0,
+    "completion_tokens": 1229,
+    "reasoning_tokens": 0,
+    "total_tokens": 2084,
+    "input_cost_usd": 8.55e-05,
+    "output_cost_usd": 0.0006145,
+    "total_cost_usd": 0.0007,
+    "projected_per_1000_usd": 0.7,
+    "under_budget": true,
+    "under_1_50_per_1000": true,
+    "budget_cap_per_video_usd": 0.001,
+    "tier": "60s Standard",
+    "narration_words": 116,
+    "narration_chars": 638,
+    "finish_reason": "stop"
+  },
+  "render": {
+    "mode": "canvas_live",
+    "has_audio": true,
+    "duration_seconds": 48.24,
+    "deepgram": {
+      "used": true,
+      "model": "aura-2-thalia-en",
+      "characters": 638,
+      "raw_speech_sec": 40.04,
+      "tempo_speed": 0.88,
+      "cost_usd": 0.01914
+    }
+  },
+  "has_audio": true,
+  "has_video": false
+}

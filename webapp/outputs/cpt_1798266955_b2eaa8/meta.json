@@ -1,0 +1,44 @@
+{
+  "job_id": "cpt_1798266955_b2eaa8",
+  "title": "Inside a DC Motor",
+  "topic": "Physics • How a DC Motor Works",
+  "mode": "concept",
+  "created_at": 1798266955.6412923,
+  "status": "done",
+  "source": "concept",
+  "openai_usage": {
+    "model": "gpt-6-luna",
+    "prompt_tokens": 1054,
+    "cached_tokens": 0,
+    "completion_tokens": 1620,
+    "reasoning_tokens": 0,
+    "total_tokens": 2674,
+    "input_cost_usd": 0.0001054,
+    "output_cost_usd": 0.00081,
+    "total_cost_usd": 0.0009154,
+    "projected_per_1000_usd": 0.915,
+    "under_budget": true,
+    "under_1_50_per_1000": true,
+    "budget_cap_per_video_usd": 0.001,
+    "tier": "60s Standard",
+    "narration_words": 80,
+    "narration_chars": 532,
+    "code_chars": 3380,
+    "finish_reason": "stop"
+  },
+  "render": {
+    "mode": "canvas_live",
+    "has_audio": true,
+    "duration_seconds": 60.0,
+    "deepgram": {
+      "used": true,
+      "model": "aura-2-thalia-en",
+      "characters": 532,
+      "raw_speech_sec": 32.56,
+      "tempo_speed": 0.88,
+      "cost_usd": 0.01596
+    }
+  },
+  "has_audio": true,
+  "has_video": false
+}

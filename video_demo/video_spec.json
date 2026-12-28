@@ -1,0 +1,111 @@
+{
+  "question_summary": {
+    "question_text": "A student measures the time period of 100 oscillations of a simple pendulum four times. The data set is 90 s, 91 s, 95 s and 92 s. If the minimum division in the measuring clock is 1 s, then the reported mean time should be:",
+    "options": [
+      "(1) 92 ± 1.8 s",
+      "(2) 92 ± 3 s",
+      "(3) 92 ± 2 s",
+      "(4) 92 ± 5.0 s"
+    ],
+    "correct_option": "(3) 92 ± 2 s",
+    "final_answer": "The mean time is 92 s. The mean absolute deviation is 1.5 s, which is reported to the clock’s 1 s precision as 2 s. Therefore, the reported result is 92 ± 2 s.",
+    "core_concept": "Repeated-measurement uncertainty: calculate the arithmetic mean, find the mean absolute deviation, and report the uncertainty at a precision consistent with the measuring instrument."
+  },
+  "video_config": {
+    "title": "Pendulum Measurements: Mean and Uncertainty",
+    "duration_seconds": 84.64,
+    "fps": 30,
+    "width": 1280,
+    "height": 720
+  },
+  "scenes": [
+    {
+      "scene_id": 1,
+      "title": "Four measurements",
+      "start_sec": 0.0,
+      "end_sec": 14.79,
+      "narration": "A pendulum’s hundred-oscillation time is measured four times: 90, 91, 95, and 92 seconds. We need the mean, then a sensible uncertainty. The clock’s smallest division is one second.",
+      "visual_type": "pendulum_intro",
+      "key_lines": [
+        "Readings: 90, 91, 95, 92 s",
+        "Clock division: 1 s"
+      ],
+      "highlight_formula": "Four repeated readings → mean ± uncertainty"
+    },
+    {
+      "scene_id": 2,
+      "title": "Calculate the mean",
+      "start_sec": 14.79,
+      "end_sec": 27.82,
+      "narration": "The arithmetic mean is the sum of all four readings divided by four. Their sum is 368 seconds, so the mean is 92 seconds. This is the central value around which we compare each reading.",
+      "visual_type": "mean_bars",
+      "key_lines": [
+        "Add the four readings",
+        "Divide by the four measurements"
+      ],
+      "highlight_formula": "Mean = 368 / 4 = 92 s"
+    },
+    {
+      "scene_id": 3,
+      "title": "Find each deviation",
+      "start_sec": 27.82,
+      "end_sec": 42.53,
+      "narration": "Now subtract the mean from each reading and take the magnitude. The deviations are 2, 1, 3, and 0 seconds. Absolute values matter: a reading below the mean still contributes a positive deviation.",
+      "visual_type": "number_line_spread",
+      "key_lines": [
+        "Compare every reading with 92 s",
+        "Use absolute differences"
+      ],
+      "highlight_formula": "|reading − mean| = 2, 1, 3, 0 s"
+    },
+    {
+      "scene_id": 4,
+      "title": "Average the deviations",
+      "start_sec": 42.53,
+      "end_sec": 57.08,
+      "narration": "Add those deviations: the total is 6 seconds. Divide by the same four measurements to get a mean absolute deviation of 1.5 seconds. This describes the typical spread of these readings around their mean.",
+      "visual_type": "deviation_bars",
+      "key_lines": [
+        "Total absolute deviation: 6 s",
+        "Four readings give an average spread"
+      ],
+      "highlight_formula": "Mean absolute deviation = 6 / 4 = 1.5 s"
+    },
+    {
+      "scene_id": 5,
+      "title": "Respect clock precision",
+      "start_sec": 57.08,
+      "end_sec": 71.51,
+      "narration": "The clock resolves whole seconds, not tenths. So report the 1.5-second spread at whole-second precision: it rounds to 2 seconds. Keep the central mean at 92 seconds, matching that uncertainty’s place value.",
+      "visual_type": "least_count_ruler",
+      "key_lines": [
+        "Least count: 1 s",
+        "Round 1.5 s to whole seconds"
+      ],
+      "highlight_formula": "1.5 s → 2 s at 1 s precision"
+    },
+    {
+      "scene_id": 6,
+      "title": "Choose the reported result",
+      "start_sec": 71.51,
+      "end_sec": 84.64,
+      "narration": "The result is therefore 92 plus or minus 2 seconds. The uncertainty comes from the average absolute spread, rounded consistently with the clock’s one-second least count. Select option three.",
+      "visual_type": "final_options",
+      "key_lines": [
+        "Mean = 92 s",
+        "Reported uncertainty = 2 s"
+      ],
+      "highlight_formula": "Answer: 92 ± 2 s"
+    }
+  ],
+  "generated_code": {
+    "language": "python",
+    "libraries": [
+      "av",
+      "numpy",
+      "PIL"
+    ],
+    "filename": "render_video.py",
+    "code": "import json\nimport math\nfrom pathlib import Path\nfrom fractions import Fraction\nimport numpy as np\nimport av\nfrom PIL import Image, ImageDraw, ImageFont\n\nW, H, FPS = 1280, 720, 30\nBG = (11, 19, 34)\nPANEL = (20, 32, 51)\nWHITE = (239, 245, 252)\nMUTED = (166, 183, 204)\nCYAN = (68, 205, 224)\nGOLD = (255, 194, 92)\nGREEN = (44, 190, 132)\nRED = (241, 119, 114)\n\nroot = Path(__file__).resolve().parent\nwith (root / 'video_spec.json').open('r', encoding='utf-8') as f:\n    video_spec = json.load(f)\nscenes = video_spec['scenes']\ntotal_duration = float(scenes[-1]['end_sec'])\nfont_paths = [\n    Path('C:/Windows/Fonts/segoeui.ttf'),\n    Path('C:/Windows/Fonts/segoeuib.ttf'),\n    Path('C:/Windows/Fonts/arial.ttf'),\n    Path('C:/Windows/Fonts/arialbd.ttf')\n]\n\ndef load_font(size, bold=False):\n    order = [1, 3, 0, 2] if bold else [0, 2, 1, 3]\n    for i in order:\n        try:\n            if font_paths[i].exists():\n                return ImageFont.truetype(str(font_paths[i]), size=size)\n        except Exception:\n            pass\n    return ImageFont.load_default()\n\nF_SMALL = load_font(17)\nF_BODY = load_font(20)\nF_MED = load_font(24, True)\nF_TITLE = load_font(31, True)\nF_BIG = load_font(34, True)\n\ndef ease(p):\n    p = max(0.0, min(1.0, p))\n    return p * p * (3.0 - 2.0 * p)\n\ndef text_center(draw, xy, text, font, fill, anchor='mm'):\n    draw.text(xy, str(text), font=font, fill=fill, anchor=anchor)\n\ndef rounded(draw, box, radius=16, fill=PANEL, outline=None, width=1):\n    draw.rounded_rectangle(box, radius=radius, fill=fill, outline=outline, width=width)\n\ndef wrap_text(draw, text, font, max_width):\n    words = str(text).split()\n    lines, line = [], ''\n    for word in words:\n        trial = word if not line else line + ' ' + word\n        if draw.textbbox((0, 0), trial, font=font)[2] <= max_width:\n            line = trial\n        else:\n            if line:\n                lines.append(line)\n            line = word\n    if line:\n        lines.append(line)\n    return lines\n\ndef draw_visual(draw, scene, p, now):\n    # All visual marks and labels are confined to x=784..1216, y=140..524.\n    x0, x1 = 784, 1216\n    visual = scene.get('visual_type', '')\n    rounded(draw, (764, 120, 1236, 540), 20, PANEL, (44, 62, 84), 2)\n    text_center(draw, (1000, 151), 'VISUAL CHECK', F_SMALL, MUTED)\n\n    if visual == 'pendulum_intro' or scene.get('scene_id') == 1:\n        pivot = (1000, 207)\n        swing = math.sin(now * 2.4) * 0.42\n        length = 91\n        bob = (int(pivot[0] + math.sin(swing) * length), int(pivot[1] + math.cos(swing) * length))\n        draw.arc((907, 204, 1093, 394), 25, 155, fill=(67, 90, 117), width=2)\n        draw.line((pivot[0], pivot[1], bob[0], bob[1]), fill=CYAN, width=4)\n        draw.ellipse((pivot[0]-7, pivot[1]-7, pivot[0]+7, pivot[1]+7), fill=WHITE)\n        draw.ellipse((bob[0]-17, bob[1]-17, bob[0]+17, bob[1]+17), fill=GOLD, outline=WHITE, width=2)\n        vals = ['90 s', '91 s', '95 s', '92 s']\n        for i, val in enumerate(vals):\n            bx = 801 + i * 101\n            by = 431\n            active = i == min(3, int(p * 4))\n            rounded(draw, (bx, by, bx+91, by+54), 12, (39, 117, 137) if active else (30, 46, 67), CYAN if active else (57, 76, 99), 2)\n            text_center(draw, (bx+45, by+27), val, F_MED, WHITE)\n        text_center(draw, (1000, 382), '100 oscillations each', F_SMALL, MUTED)\n\n    elif visual == 'mean_bars' or scene.get('scene_id') == 2:\n        vals = [90, 91, 95, 92]\n        labels = ['90', '91', '95', '92']\n        for i, (v, lab) in enumerate(zip(vals, labels)):\n            y = 205 + i * 49\n            draw.text((803, y+10), lab + ' s', font=F_SMALL, fill=WHITE, anchor='lm')\n            bar_left, bar_right = 873, 1179\n            draw.rounded_rectangle((bar_left, y, bar_right, y+31), radius=9, fill=(35, 52, 73))\n            fill_w = int((v / 100.0) * 282 * ease(p))\n            draw.rounded_rectangle((bar_left, y, min(bar_left+fill_w, bar_right), y+31), radius=9, fill=CYAN)\n        rounded(draw, (827, 414, 1173, 477), 14, (26, 47, 66), (57, 84, 104), 1)\n        text_center(draw, (1000, 445), '368 s  ÷  4  =  92 s', F_MED, GOLD)\n        text_center(draw, (1000, 496), 'Four equal shares', F_SMALL, MUTED)\n\n    elif visual == 'number_line_spread' or scene.get('scene_id') == 3:\n        left, right, yy = 820, 1180, 332\n        draw.line((left, yy, right, yy), fill=(103, 126, 151), width=3)\n        positions = {90: 850, 91: 920, 92: 990, 93: 1060, 94: 1130, 95: 1180}\n        for n in range(90, 96):\n            xx = positions[n]\n            draw.line((xx, yy-8, xx, yy+9), fill=MUTED, width=2)\n            text_center(draw, (xx, yy+25), str(n), F_SMALL, WHITE)\n        readings = [(90, '−2', 238), (91, '−1', 276), (95, '+3', 391), (92, '0', 429)]\n        for i, (val, delta, y) in enumerate(readings):\n            xx = positions[val]\n            draw.ellipse((xx-7, yy-7, xx+7, yy+7), fill=GOLD if val != 92 else GREEN)\n            draw.line((xx, yy-10, xx, y+20), fill=GOLD if val != 92 else GREEN, width=2)\n            text_center(draw, (1000, y), f'{val} s: {delta} s', F_SMALL, WHITE)\n        text_center(draw, (1000, 480), 'Mean = 92 s; distances are absolute', F_SMALL, CYAN)\n\n    elif visual == 'deviation_bars' or scene.get('scene_id') == 4:\n        # Four bars stay between y=290 and y=470; dashed mean marker is also inside panel.\n        y_rows = [300, 343, 386, 429]\n        values = [('90 → 2', 2), ('91 → 1', 1), ('95 → 3', 3), ('92 → 0', 0)]\n        start_x, scale = 902, 54\n        mean_x = start_x + 1.5 * scale\n        for yy in range(289, 471, 13):\n            draw.line((int(mean_x), yy, int(mean_x), yy+7), fill=GOLD, width=2)\n        for (label, val), yy in zip(values, y_rows):\n            draw.text((803, yy+12), label, font=F_SMALL, fill=WHITE, anchor='lm')\n            draw.rounded_rectangle((start_x, yy, start_x+3*scale, yy+24), radius=8, fill=(34, 50, 70))\n            if val:\n                draw.rounded_rectangle((start_x, yy, start_x+val*scale, yy+24), radius=8, fill=CYAN)\n            text_center(draw, (start_x+3*scale+24, yy+12), str(val), F_SMALL, WHITE)\n        text_center(draw, (int(mean_x), 474), 'Mean = 1.5 s', F_SMALL, GOLD)\n        text_center(draw, (1000, 503), 'Average absolute deviation', F_SMALL, MUTED)\n\n    elif visual == 'least_count_ruler' or scene.get('scene_id') == 5:\n        text_center(draw, (1000, 205), 'Magnified clock scale', F_MED, WHITE)\n        left, right, yy = 818, 1182, 304\n        draw.line((left, yy, right, yy), fill=CYAN, width=4)\n        for i, n in enumerate(range(90, 95)):\n            xx = left + i * 91\n            draw.line((xx, yy-20, xx, yy+20), fill=WHITE, width=3)\n            text_center(draw, (xx, yy+43), str(n), F_SMALL, WHITE)\n            if i < 4:\n                mid = xx + 45\n                draw.line((mid, yy-10, mid, yy+10), fill=(111, 142, 165), width=2)\n        rounded(draw, (845, 402, 1155, 448), 12, (28, 51, 71), (57, 86, 106), 1)\n        text_center(draw, (1000, 425), 'Least Count = 1 s', F_MED, CYAN)\n        text_center(draw, (1000, 481), '1.5 s  →  2 s', F_MED, GOLD)\n\n    elif visual == 'final_options' or scene.get('scene_id') == 6:\n        cards = ['(1)  92 ± 1.8 s', '(2)  92 ± 3 s', '(3)  92 ± 2 s', '(4)  92 ± 5.0 s']\n        for i, label in enumerate(cards):\n            yy = 193 + i * 72\n            chosen = i == 2\n            box = (817, yy, 1183, yy+54)\n            rounded(draw, box, 13, (22, 105, 78) if chosen else (29, 44, 64), GREEN if chosen else (57, 76, 99), 2)\n            draw.text((838, yy+27), label, font=F_MED, fill=WHITE, anchor='lm')\n            if chosen:\n                draw.ellipse((1139, yy+8, 1175, yy+44), fill=GREEN)\n                text_center(draw, (1157, yy+26), '✓', F_MED, WHITE)\n        text_center(draw, (1000, 500), 'Correct reported result', F_SMALL, GREEN)\n\n    else:\n        text_center(draw, (1000, 330), '92 ± 2 s', F_BIG, CYAN)\n\ndef render_frame(scene, scene_index, local_p, now):\n    image = Image.new('RGB', (W, H), BG)\n    d = ImageDraw.Draw(image)\n    p = ease(local_p)\n    # Header: y=18..108.\n    d.text((48, 25), 'PHYSICS  /  MEASUREMENT', font=F_SMALL, fill=CYAN)\n    d.text((48, 51), scene.get('title', 'Pendulum measurements'), font=F_TITLE, fill=WHITE)\n    d.text((1228, 45), f'{scene_index+1:02d} / 06', font=F_SMALL, fill=MUTED, anchor='ra')\n    d.line((44, 108, 1236, 108), fill=(48, 66, 88), width=2)\n\n    # Left worked-example card: x=44..740, y=120..540.\n    rounded(d, (44, 120, 740, 540), 20, (18, 29, 47), (44, 62, 84), 2)\n    d.text((70, 139), 'WORKED EXAMPLE', font=F_SMALL, fill=CYAN)\n    lines = scene.get('key_lines', [])\n    y = 181\n    for i, line in enumerate(lines[:4]):\n        yy = 178 + i * 54\n        d.ellipse((72, yy+8, 91, yy+27), fill=GOLD if i == 0 else (54, 77, 102))\n        text_center(d, (81, yy+17), str(i+1), load_font(13, True), BG)\n        for j, wrapped in enumerate(wrap_text(d, line, F_BODY, 585)):\n            d.text((108, yy + j*26), wrapped, font=F_BODY, fill=WHITE)\n    rounded(d, (68, 410, 716, 520), 15, (27, 43, 63), (57, 81, 105), 1)\n    d.text((88, 424), 'KEY RESULT', font=F_SMALL, fill=GOLD)\n    formula = scene.get('highlight_formula', '')\n    formula_lines = wrap_text(d, formula, F_MED, 590)\n    for j, line in enumerate(formula_lines[:2]):\n        d.text((88, 453+j*30), line, font=F_MED, fill=WHITE)\n\n    draw_visual(d, scene, p, now)\n\n    # Bottom subtitle bar: x=44..1236, y=558..676.\n    rounded(d, (44, 558, 1236, 676), 16, (18, 29, 47), (44, 62, 84), 2)\n    d.text((68, 573), 'EXPLAINER', font=F_SMALL, fill=CYAN)\n    subtitle_lines = wrap_text(d, scene.get('narration', ''), F_BODY, 1125)\n    for j, line in enumerate(subtitle_lines[:3]):\n        d.text((68, 601+j*24), line, font=F_BODY, fill=WHITE)\n\n    # Progress bar: y=694..706.\n    d.rounded_rectangle((44, 694, 1236, 706), radius=6, fill=(35, 49, 68))\n    amount = max(0, min(1192, int(1192 * now / max(total_duration, 0.001))))\n    if amount:\n        d.rounded_rectangle((44, 694, 44+amount, 706), radius=6, fill=CYAN)\n    return image\n\nout_path = root / 'explainer_final.mp4'\noutput = av.open(str(out_path), mode='w')\nvideo = output.add_stream('libx264', rate=FPS)\nvideo.width = W\nvideo.height = H\nvideo.pix_fmt = 'yuv420p'\nvideo.time_base = Fraction(1, FPS)\nvideo.options = {'crf': '20', 'preset': 'medium'}\npackets = []\n\nfor frame_no in range(int(round(total_duration * FPS))):\n    now = frame_no / FPS\n    scene_index = len(scenes) - 1\n    active = scenes[-1]\n    for i, sc in enumerate(scenes):\n        if float(sc['start_sec']) <= now < float(sc['end_sec']):\n            scene_index, active = i, sc\n            break\n    start = float(active['start_sec'])\n    end = float(active['end_sec'])\n    local = (now - start) / max(0.001, end - start)\n    im = render_frame(active, scene_index, local, now)\n    vf = av.VideoFrame.from_ndarray(np.asarray(im), format='rgb24')\n    vf.pts = frame_no\n    vf.time_base = Fraction(1, FPS)\n    packets.extend(video.encode(vf))\npackets.extend(video.encode(None))\n\n# Optional narration audio: resample to AAC-friendly 48 kHz stereo and mux by timestamp.\naudio_path = root / 'audio' / 'full_narration.wav'\nif audio_path.exists():\n    source = av.open(str(audio_path), mode='r')\n    audio_in = next((s for s in source.streams if s.type == 'audio'), None)\n    if audio_in is not None:\n        audio_out = output.add_stream('aac', rate=48000)\n        audio_out.layout = 'stereo'\n        resampler = av.AudioResampler(format='fltp', layout='stereo', rate=48000)\n        cursor = 0\n        def encode_audio_frame(af):\n            global cursor\n            af.pts = cursor\n            af.time_base = Fraction(1, 48000)\n            cursor += af.samples\n            return audio_out.encode(af)\n        for decoded in source.decode(audio_in):\n            converted = resampler.resample(decoded)\n            if converted is None:\n                continue\n            if not isinstance(converted, list):\n                converted = [converted]\n            for af in converted:\n                packets.extend(encode_audio_frame(af))\n        tail = resampler.resample(None)\n        if tail is not None:\n            if not isinstance(tail, list):\n                tail = [tail]\n            for af in tail:\n                packets.extend(encode_audio_frame(af))\n        packets.extend(audio_out.encode(None))\n    source.close()\n\n# Sorting encoded packets by presentation timestamp lets the container interleave streams cleanly.\ndef packet_time(packet):\n    if packet.pts is None or packet.time_base is None:\n        return 0.0\n    return float(packet.pts * packet.time_base)\nfor packet in sorted(packets, key=packet_time):\n    output.mux(packet)\noutput.close()\nprint(f'Wrote {out_path}')"
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "job_id": "vid_1798256959_1c2e8b",
+  "title": "Car Acceleration",
+  "topic": "Physics • Uniform Acceleration",
+  "created_at": 1798256959.7515242,
+  "status": "done",
+  "source": "text",
+  "openai_usage": {
+    "model": "gpt-6-luna",
+    "prompt_tokens": 726,
+    "cached_tokens": 0,
+    "completion_tokens": 1039,
+    "reasoning_tokens": 0,
+    "total_tokens": 1765,
+    "input_cost_usd": 7.26e-05,
+    "output_cost_usd": 0.0005195,
+    "total_cost_usd": 0.0005921,
+    "projected_per_1000_usd": 0.592,
+    "under_budget": true,
+    "under_1_50_per_1000": true,
+    "budget_cap_per_video_usd": 0.0008,
+    "tier": "60s Standard",
+    "narration_words": 145,
+    "narration_chars": 938,
+    "finish_reason": "stop"
+  },
+  "render": {
+    "mode": "canvas_live",
+    "has_audio": true,
+    "duration_seconds": 59.52,
+    "deepgram": {
+      "used": true,
+      "model": "aura-2-thalia-en",
+      "characters": 938,
+      "raw_speech_sec": 60.12,
+      "tempo_speed": 1.034,
+      "cost_usd": 0.02814
+    }
+  },
+  "has_audio": true,
+  "has_video": false
+}

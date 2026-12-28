@@ -1,0 +1,42 @@
+{
+  "job_id": "vid_1798200022_214da0",
+  "title": "Friction Stops The Body",
+  "topic": "Physics • Laws of Motion",
+  "created_at": 1798200022.18893,
+  "status": "done",
+  "source": "text",
+  "openai_usage": {
+    "model": "gpt-6-luna",
+    "prompt_tokens": 857,
+    "cached_tokens": 0,
+    "completion_tokens": 921,
+    "reasoning_tokens": 0,
+    "total_tokens": 1778,
+    "input_cost_usd": 8.57e-05,
+    "output_cost_usd": 0.0004605,
+    "total_cost_usd": 0.0005462,
+    "projected_per_1000_usd": 0.546,
+    "under_budget": true,
+    "under_1_50_per_1000": true,
+    "budget_cap_per_video_usd": 0.0008,
+    "tier": "60s Standard",
+    "narration_words": 143,
+    "narration_chars": 847,
+    "finish_reason": "stop"
+  },
+  "render": {
+    "mode": "canvas_live",
+    "has_audio": true,
+    "duration_seconds": 55.75,
+    "deepgram": {
+      "used": true,
+      "model": "aura-2-thalia-en",
+      "characters": 847,
+      "raw_speech_sec": 54.4,
+      "tempo_speed": 1.0,
+      "cost_usd": 0.02541
+    }
+  },
+  "has_audio": true,
+  "has_video": false
+}

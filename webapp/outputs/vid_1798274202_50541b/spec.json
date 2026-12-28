@@ -1,0 +1,226 @@
+{
+  "mode": "question",
+  "title": "Atwood Mass Ratio",
+  "topic": "Physics • Laws of Motion",
+  "question": {
+    "short_prompt": "m₂ > m₁; acceleration = g/√2. Find m₁/m₂.",
+    "given_terms": [
+      "m₁ = lighter block mass",
+      "m₂ = heavier block mass; m₂ > m₁",
+      "a = g/√2 (given acceleration)",
+      "Find: m₁/m₂ = ?"
+    ],
+    "formula_box": "a = (m₂ − m₁)g/(m₁ + m₂) ; r = m₁/m₂",
+    "formula_terms": [
+      "m₁ = lighter block mass (kg)",
+      "m₂ = heavier block mass (kg)",
+      "a = system acceleration (m/s²)",
+      "g = gravitational acceleration (m/s²)",
+      "r = mass ratio m₁/m₂ (no unit)"
+    ],
+    "correct_answer": "Option (2): m₁/m₂ = (√2 − 1)/(√2 + 1)",
+    "concept_rule": "For a light string and smooth, light pulley, acceleration equals mass difference times g, divided by total mass."
+  },
+  "scenes": [
+    {
+      "id": 1,
+      "kind": "question_intro",
+      "heading": "Read The Question",
+      "narration": "First, note the heavier block is m two, and the system acceleration is g divided by square root two.",
+      "formula": "a = g/√2 ; m₂ > m₁",
+      "eqs": [
+        {
+          "eq": "Given: a = g/√2 and m₂ > m₁",
+          "why": "The words show which block is heavier and give the acceleration."
+        },
+        {
+          "eq": "Find: m₁/m₂",
+          "why": "We need the lighter mass divided by the heavier mass."
+        }
+      ],
+      "result": "Find m₁/m₂",
+      "vis": {
+        "sim": "none"
+      },
+      "start_sec": 0.0,
+      "audio_sec": 8.032,
+      "end_sec": 8.482
+    },
+    {
+      "id": 2,
+      "kind": "formula",
+      "heading": "Choose The Formula",
+      "narration": "A light string and smooth, light pulley give the standard two-block formula; the heavier block moves down.",
+      "formula": "a = (m₂ − m₁)g/(m₁ + m₂)",
+      "eqs": [
+        {
+          "eq": "a = (m₂ − m₁)g/(m₁ + m₂)",
+          "why": "The top is the mass difference times gravity; the bottom is total mass."
+        },
+        {
+          "eq": "Set r = m₁/m₂",
+          "why": "Using one ratio lets us find the answer without knowing either mass."
+        }
+      ],
+      "result": "Use acceleration formula",
+      "vis": {
+        "sim": "none"
+      },
+      "start_sec": 8.482,
+      "audio_sec": 6.853,
+      "end_sec": 15.785
+    },
+    {
+      "id": 3,
+      "kind": "rearrangement",
+      "heading": "Make A Ratio",
+      "narration": "Divide the formula by g, then write each mass using the ratio r, so common mass cancels.",
+      "formula": "a/g = (m₂ − m₁)/(m₁ + m₂)",
+      "eqs": [
+        {
+          "eq": "(g/√2)/g = (m₂ − m₁)/(m₁ + m₂)",
+          "why": "Put the given acceleration into the left side and divide out gravity."
+        },
+        {
+          "eq": "m₁ = r m₂; therefore (m₂ − m₁)/(m₁ + m₂) = (1 − r)/(1 + r)",
+          "why": "Replace m one by r times m two; then m two cancels."
+        }
+      ],
+      "result": "1/√2 = (1 − r)/(1 + r)",
+      "vis": {
+        "sim": "none"
+      },
+      "start_sec": 15.785,
+      "audio_sec": 7.758,
+      "end_sec": 23.993
+    },
+    {
+      "id": 4,
+      "kind": "substitution",
+      "heading": "Substitute Clearly",
+      "narration": "Now substitute the given acceleration ratio, and keep both sides together before solving for r.",
+      "formula": "1/√2 = (1 − r)/(1 + r)",
+      "eqs": [
+        {
+          "eq": "a/g = (g/√2)/g",
+          "why": "The given acceleration is g over square root two, divided by g."
+        },
+        {
+          "eq": "(g/√2)/g = 1/√2",
+          "why": "The two g factors cancel, leaving one over square root two."
+        }
+      ],
+      "result": "1/√2 = (1 − r)/(1 + r)",
+      "vis": {
+        "sim": "none"
+      },
+      "start_sec": 23.993,
+      "audio_sec": 6.527,
+      "end_sec": 30.97
+    },
+    {
+      "id": 5,
+      "kind": "calculation",
+      "heading": "Cross Multiply",
+      "narration": "Cross multiply slowly: multiply both sides by square root two, then expand the right side carefully.",
+      "formula": "1/√2 = (1 − r)/(1 + r)",
+      "eqs": [
+        {
+          "eq": "1 × (1 + r) = √2 × (1 − r)",
+          "why": "Cross multiplication removes both fractions without changing the equation."
+        },
+        {
+          "eq": "1 + r = √2 − √2r",
+          "why": "Multiply square root two by each term inside the bracket."
+        }
+      ],
+      "result": "1 + r = √2 − √2r",
+      "vis": {
+        "sim": "none"
+      },
+      "start_sec": 30.97,
+      "audio_sec": 8.17,
+      "end_sec": 39.59
+    },
+    {
+      "id": 6,
+      "kind": "calculation",
+      "heading": "Collect The Terms",
+      "narration": "Bring the r terms together, and bring the number terms together; then divide by the factor beside r.",
+      "formula": "1 + r = √2 − √2r",
+      "eqs": [
+        {
+          "eq": "r + √2r = √2 − 1",
+          "why": "Add square root two r to both sides, and subtract one from both."
+        },
+        {
+          "eq": "r(1 + √2) = √2 − 1",
+          "why": "Factor out r because it appears in both terms on the left."
+        },
+        {
+          "eq": "r = (√2 − 1)/(√2 + 1)",
+          "why": "Divide both sides by one plus square root two."
+        }
+      ],
+      "result": "r = (√2 − 1)/(√2 + 1)",
+      "vis": {
+        "sim": "none"
+      },
+      "start_sec": 39.59,
+      "audio_sec": 8.165,
+      "end_sec": 48.205
+    },
+    {
+      "id": 7,
+      "kind": "check",
+      "heading": "Check The Answer",
+      "narration": "The ratio is positive and below one, which fits m one being lighter; its value also gives the stated acceleration.",
+      "formula": "r = (√2 − 1)/(√2 + 1)",
+      "eqs": [
+        {
+          "eq": "r ≈ 0.1716",
+          "why": "Square root two is about 1.414, so this positive ratio is below one."
+        },
+        {
+          "eq": "(1 − r)/(1 + r) ≈ 0.7071 = 1/√2",
+          "why": "Putting this ratio back gives the stated acceleration divided by gravity."
+        }
+      ],
+      "result": "Ratio and acceleration check",
+      "vis": {
+        "sim": "none"
+      },
+      "start_sec": 48.205,
+      "audio_sec": 8.177,
+      "end_sec": 56.833
+    },
+    {
+      "id": 8,
+      "kind": "final_answer",
+      "heading": "Select The Option",
+      "narration": "So the lighter-to-heavier mass ratio is square root two minus one, over square root two plus one; choose option two.",
+      "formula": "m₁/m₂ = (√2 − 1)/(√2 + 1)",
+      "eqs": [
+        {
+          "eq": "m₁/m₂ = r = (√2 − 1)/(√2 + 1)",
+          "why": "The ratio r was defined as lighter mass divided by heavier mass."
+        },
+        {
+          "eq": "Answer: option (2)",
+          "why": "This exact expression matches the second listed choice."
+        }
+      ],
+      "result": "Option (2)",
+      "vis": {
+        "sim": "none"
+      },
+      "start_sec": 56.833,
+      "audio_sec": 8.631,
+      "end_sec": 66.013
+    }
+  ],
+  "text_only": true,
+  "target_duration_sec": 90,
+  "presentation_style": "text_only",
+  "duration_seconds": 66.013
+}

@@ -1,0 +1,175 @@
+{
+  "mode": "question",
+  "title": "Falling From Space",
+  "topic": "Physics • Gravitation",
+  "question": {
+    "short_prompt": "Released from height R above Earth; find impact speed using surface gravity g.",
+    "correct_answer": "v = √(gR)",
+    "concept_rule": "Use energy conservation with gravity changing with distance from Earth."
+  },
+  "scenes": [
+    {
+      "id": 1,
+      "kind": "question_intro",
+      "heading": "Given And Goal",
+      "narration": "The body starts from rest at height R above Earth’s surface. Earth’s radius is also R, and surface gravity is g. We need its speed at impact. Gravity weakens farther from Earth, so we must account for that change rather than treating g as constant throughout the fall.",
+      "eqs": [
+        {
+          "eq": "Initial distance from Earth's center = 2R; final distance = R",
+          "why": "Height R adds to Earth's radius, giving starting distance 2R from the center."
+        }
+      ],
+      "formula": "rᵢ = 2R, r_f = R",
+      "vis": {
+        "sim": "orbit",
+        "callout": "Body falls toward Earth"
+      },
+      "start_sec": 0.0,
+      "audio_sec": 12.702,
+      "end_sec": 12.882
+    },
+    {
+      "id": 2,
+      "kind": "question_intro",
+      "heading": "Choose Energy",
+      "narration": "Use conservation of mechanical energy: as the body falls, gravitational potential energy becomes kinetic energy. This works because we neglect air resistance, so gravity is the only force doing work. Since gravity changes with distance, use the gravitational potential energy formula, not the constant-acceleration shortcut.",
+      "eqs": [
+        {
+          "eq": "Kᵢ + Uᵢ = K_f + U_f",
+          "why": "With no air resistance, lost gravitational energy becomes gained motion energy."
+        }
+      ],
+      "formula": "U = -GMm/r",
+      "vis": {
+        "sim": "orbit",
+        "callout": "Gravity speeds body up"
+      },
+      "start_sec": 12.882,
+      "audio_sec": 15.781,
+      "end_sec": 28.843
+    },
+    {
+      "id": 3,
+      "kind": "question_intro",
+      "heading": "Write The Terms",
+      "narration": "The body is released, so its initial speed is zero and its initial kinetic energy is zero. Its mass is m, Earth’s mass is M, and G is the universal gravitational constant. At impact, kinetic energy is one-half m v squared. Substitute distances 2R and R into gravitational potential energy.",
+      "eqs": [
+        {
+          "eq": "0 - GMm/(2R) = (1/2)mv² - GMm/R",
+          "why": "Initial kinetic energy is zero; potential energy uses each center distance."
+        }
+      ],
+      "formula": "Kᵢ=0; Uᵢ=-GMm/(2R); K_f=mv²/2; U_f=-GMm/R",
+      "vis": {
+        "sim": "orbit",
+        "callout": "Compare start and impact"
+      },
+      "start_sec": 28.843,
+      "audio_sec": 17.952,
+      "end_sec": 46.975
+    },
+    {
+      "id": 4,
+      "kind": "question_intro",
+      "heading": "Use Surface Gravity",
+      "narration": "We are given surface gravity g instead of Earth’s mass. At the surface, gravity equals GM divided by R squared, so GM equals gR squared. This substitution removes the unknown Earth mass and lets us express the result using only the quantities in the question.",
+      "eqs": [
+        {
+          "eq": "g = GM/R², so GM = gR²",
+          "why": "Surface gravity relates Earth's mass to the given g and radius R."
+        }
+      ],
+      "formula": "GM = gR²",
+      "vis": {
+        "sim": "orbit",
+        "callout": "Gravity varies with distance"
+      },
+      "start_sec": 46.975,
+      "audio_sec": 12.387,
+      "end_sec": 59.542
+    },
+    {
+      "id": 5,
+      "kind": "question_intro",
+      "heading": "Cancel Common Mass",
+      "narration": "Now substitute gR squared for GM in the energy equation. The body’s mass m appears in every energy term, so divide the whole equation by m. This cancellation shows that, ignoring air resistance, the impact speed does not depend on the body’s mass.",
+      "eqs": [
+        {
+          "eq": "-gR/2 = v²/2 - gR",
+          "why": "Replace GM with gR², then divide every term by body mass m."
+        }
+      ],
+      "formula": "-gR/2 = v²/2 - gR",
+      "vis": {
+        "sim": "orbit",
+        "callout": "Falling body gains speed"
+      },
+      "start_sec": 59.542,
+      "audio_sec": 14.128,
+      "end_sec": 73.85
+    },
+    {
+      "id": 6,
+      "kind": "question_intro",
+      "heading": "Isolate Speed",
+      "narration": "Add gR to both sides to move the final potential-energy term across. Negative one-half gR plus gR leaves positive one-half gR. Therefore v squared over two equals gR over two. Multiplying both sides by two gives v squared equal to gR.",
+      "eqs": [
+        {
+          "eq": "v²/2 = gR/2, so v² = gR",
+          "why": "Adding gR and multiplying by two isolates the squared speed."
+        }
+      ],
+      "formula": "v² = gR",
+      "vis": {
+        "sim": "orbit",
+        "callout": "Speed rises during fall"
+      },
+      "start_sec": 73.85,
+      "audio_sec": 12.925,
+      "end_sec": 86.955
+    },
+    {
+      "id": 7,
+      "kind": "question_intro",
+      "heading": "Take Positive Root",
+      "narration": "Speed is a nonnegative quantity, so take the positive square root of both sides. The exact impact speed is the square root of g times R. The negative root would describe a signed velocity in the opposite direction, not the requested speed.",
+      "eqs": [
+        {
+          "eq": "v = √(gR)",
+          "why": "Taking the positive square root gives the body's impact speed."
+        }
+      ],
+      "formula": "v = √(gR)",
+      "vis": {
+        "sim": "orbit",
+        "callout": "Body reaches Earth's surface"
+      },
+      "start_sec": 86.955,
+      "audio_sec": 10.876,
+      "end_sec": 98.011
+    },
+    {
+      "id": 8,
+      "kind": "question_intro",
+      "heading": "Check The Result",
+      "narration": "Check the units: g has units metres per second squared, and R has units metres. Their product has units metres squared per second squared; its square root is metres per second, a speed. The answer also correctly accounts for weaker gravity high above Earth. So choose option four.",
+      "eqs": [
+        {
+          "eq": "√(gR) has units m/s; answer: √(gR) (option 4)",
+          "why": "The units reduce to speed, confirming the exact result and matching option four."
+        }
+      ],
+      "formula": "Final answer: √(gR)",
+      "vis": {
+        "sim": "orbit",
+        "callout": "Impact speed is verified"
+      },
+      "start_sec": 98.011,
+      "audio_sec": 13.396,
+      "end_sec": 111.857
+    }
+  ],
+  "target_duration_sec": 90,
+  "presentation_style": "teacher_callout",
+  "duration_seconds": 111.857
+}

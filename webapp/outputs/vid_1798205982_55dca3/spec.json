@@ -1,0 +1,129 @@
+{
+  "mode": "question",
+  "title": "Viscous Force",
+  "topic": "Physics • Fluid Mechanics",
+  "question": {
+    "short_prompt": "Ball falls at constant speed; glycerine density is half the ball’s. Find viscous force.",
+    "correct_answer": "Mg/2 upward",
+    "concept_rule": "At constant speed, forces balance."
+  },
+  "scenes": [
+    {
+      "id": 1,
+      "kind": "question_intro",
+      "heading": "Given And Goal",
+      "narration": "A ball of mass M falls through glycerine and eventually moves at constant speed. We need the viscous force, which acts upward against its downward motion.",
+      "eqs": [
+        {
+          "eq": "ρ_g = ρ_b/2;  v is constant;  find F_visc",
+          "why": "The question gives density ratio and steady motion; identify the opposing force."
+        }
+      ],
+      "formula": "Given → find",
+      "vis": {
+        "sim": "none"
+      },
+      "start_sec": 0.0,
+      "audio_sec": 8.883,
+      "end_sec": 9.063
+    },
+    {
+      "id": 2,
+      "kind": "question_intro",
+      "heading": "Choose The Rule",
+      "narration": "Constant speed means velocity is not changing, so acceleration is zero. Newton’s second law then says the upward and downward forces must balance.",
+      "eqs": [
+        {
+          "eq": "ΣF = ma;  a = 0 ⇒ net force = 0",
+          "why": "With no acceleration, forces cannot leave any unbalanced push."
+        }
+      ],
+      "formula": "Net force = 0",
+      "vis": {
+        "sim": "none"
+      },
+      "start_sec": 9.063,
+      "audio_sec": 9.005,
+      "end_sec": 18.248
+    },
+    {
+      "id": 3,
+      "kind": "question_intro",
+      "heading": "Name The Forces",
+      "narration": "Downward weight is M g. Upward forces are buoyancy and viscous drag. The ball’s density is twice glycerine’s, so its volume follows from mass divided by ball density.",
+      "eqs": [
+        {
+          "eq": "ρ_b = 2ρ_g;  V = M/ρ_b",
+          "why": "Density is mass per volume, so rearranging gives the ball’s volume."
+        }
+      ],
+      "formula": "ρ = M/V",
+      "vis": {
+        "sim": "none"
+      },
+      "start_sec": 18.248,
+      "audio_sec": 10.56,
+      "end_sec": 28.988
+    },
+    {
+      "id": 4,
+      "kind": "question_intro",
+      "heading": "Find Buoyancy",
+      "narration": "Buoyancy equals the weight of displaced glycerine: its density times the ball’s volume times g. Substitute the given density ratio and the ball’s volume.",
+      "eqs": [
+        {
+          "eq": "F_b = ρ_g Vg = ρ_g(M/2ρ_g)g = Mg/2",
+          "why": "The glycerine density cancels, leaving half the ball’s weight."
+        }
+      ],
+      "formula": "F_b = ρ_gVg",
+      "vis": {
+        "sim": "none"
+      },
+      "start_sec": 28.988,
+      "audio_sec": 9.327,
+      "end_sec": 38.495
+    },
+    {
+      "id": 5,
+      "kind": "question_intro",
+      "heading": "Balance Forces",
+      "narration": "At terminal speed, upward buoyancy plus upward viscous force equals downward weight. Replace buoyancy with the value just calculated, then isolate viscous force.",
+      "eqs": [
+        {
+          "eq": "F_b + F_visc = Mg;  F_visc = Mg − Mg/2 = Mg/2",
+          "why": "Subtract buoyancy from weight to find the remaining upward force."
+        }
+      ],
+      "formula": "F_visc = Mg − F_b",
+      "vis": {
+        "sim": "none"
+      },
+      "start_sec": 38.495,
+      "audio_sec": 10.155,
+      "end_sec": 48.83
+    },
+    {
+      "id": 6,
+      "kind": "question_intro",
+      "heading": "Check The Answer",
+      "narration": "The viscous force points upward, opposing the fall. Together with buoyancy, it balances the full weight. Therefore the answer is option four: M g over two.",
+      "eqs": [
+        {
+          "eq": "F_visc = Mg/2 upward  (option 4)",
+          "why": "Half the weight from drag plus half from buoyancy balances weight."
+        }
+      ],
+      "formula": "F_visc = Mg/2",
+      "vis": {
+        "sim": "none"
+      },
+      "start_sec": 48.83,
+      "audio_sec": 10.261,
+      "end_sec": 59.541
+    }
+  ],
+  "target_duration_sec": 60,
+  "presentation_style": "teacher_callout",
+  "duration_seconds": 59.541
+}

@@ -1,0 +1,44 @@
+{
+  "job_id": "cpt_1798267085_6bd418",
+  "title": "Our Solar System",
+  "topic": "Physics • Solar System",
+  "mode": "concept",
+  "created_at": 1798267085.6353438,
+  "status": "done",
+  "source": "concept",
+  "openai_usage": {
+    "model": "gpt-6-luna",
+    "prompt_tokens": 1034,
+    "cached_tokens": 0,
+    "completion_tokens": 2290,
+    "reasoning_tokens": 0,
+    "total_tokens": 3324,
+    "input_cost_usd": 0.0001034,
+    "output_cost_usd": 0.001145,
+    "total_cost_usd": 0.0012484,
+    "projected_per_1000_usd": 1.248,
+    "under_budget": true,
+    "under_1_50_per_1000": true,
+    "budget_cap_per_video_usd": 0.0015,
+    "tier": "90s Deep Dive",
+    "narration_words": 116,
+    "narration_chars": 702,
+    "code_chars": 4678,
+    "finish_reason": "stop"
+  },
+  "render": {
+    "mode": "canvas_live",
+    "has_audio": true,
+    "duration_seconds": 90.0,
+    "deepgram": {
+      "used": true,
+      "model": "aura-2-thalia-en",
+      "characters": 702,
+      "raw_speech_sec": 46.44,
+      "tempo_speed": 0.88,
+      "cost_usd": 0.02106
+    }
+  },
+  "has_audio": true,
+  "has_video": false
+}

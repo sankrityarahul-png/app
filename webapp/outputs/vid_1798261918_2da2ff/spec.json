@@ -1,0 +1,201 @@
+{
+  "mode": "question",
+  "title": "Pulley Mass Ratio",
+  "topic": "Physics • Newton’s Laws",
+  "question": {
+    "short_prompt": "Acceleration is g/8; find mass ratio m₂/m₁.",
+    "given_terms": [
+      "a = g/8",
+      "Pulley and string smooth",
+      "Find: m₂/m₁ = ?"
+    ],
+    "formula_box": "a = g(m₂ − m₁)/(m₁ + m₂)",
+    "correct_answer": "m₂/m₁ = 9/7 (option 1)",
+    "concept_rule": "For a smooth pulley, the heavier block pulls both blocks together."
+  },
+  "scenes": [
+    {
+      "id": 1,
+      "kind": "question_intro",
+      "heading": "Read Given Values",
+      "narration": "We have two blocks, m one and m two, joined by a light string over a smooth pulley. The system acceleration is g over eight. We must find the ratio of their masses. The pulley and string are light, so they do not add mass to the moving system.",
+      "eqs": [
+        {
+          "eq": "a = g/8; find m₂/m₁",
+          "why": "These are the given acceleration and the mass ratio asked for."
+        }
+      ],
+      "formula": "a = g/8",
+      "vis": {
+        "sim": "none"
+      },
+      "start_sec": 0.0,
+      "audio_sec": 17.201,
+      "end_sec": 17.651
+    },
+    {
+      "id": 2,
+      "kind": "formula_choice",
+      "heading": "Choose The Formula",
+      "narration": "For this pulley, acceleration equals gravity times the mass difference, divided by the total mass. Here, m two is the heavier block pulling down. The formula works because gravity pulls the heavier side more strongly, while both blocks move together.",
+      "eqs": [
+        {
+          "eq": "a = g(m₂ − m₁)/(m₁ + m₂)",
+          "why": "The top uses the pull difference, and the bottom uses both moving masses."
+        }
+      ],
+      "formula": "a = g(m₂ − m₁)/(m₁ + m₂)",
+      "vis": {
+        "sim": "none"
+      },
+      "start_sec": 17.651,
+      "audio_sec": 15.786,
+      "end_sec": 33.887
+    },
+    {
+      "id": 3,
+      "kind": "simplify",
+      "heading": "Simplify The Formula",
+      "narration": "Put the given acceleration into the formula. Gravity appears on both sides, so divide both sides by g. The same g cuts out. We are left with one over eight equal to the mass difference divided by the mass total.",
+      "eqs": [
+        {
+          "eq": "g/8 = g(m₂ − m₁)/(m₁ + m₂)",
+          "why": "Substitute the given acceleration before removing the common gravity factor."
+        },
+        {
+          "eq": "1/8 = (m₂ − m₁)/(m₁ + m₂)",
+          "why": "Divide both sides by g; g is nonzero, so it cancels."
+        }
+      ],
+      "formula": "1/8 = (m₂ − m₁)/(m₁ + m₂)",
+      "vis": {
+        "sim": "none"
+      },
+      "start_sec": 33.887,
+      "audio_sec": 14.122,
+      "end_sec": 48.459
+    },
+    {
+      "id": 4,
+      "kind": "substitute",
+      "heading": "Use The Masses",
+      "narration": "The masses are not given as numbers, so keep them as letters. To find their ratio, call m two over m one, x. Then replace m two by x times m one. This lets us solve for the ratio directly.",
+      "eqs": [
+        {
+          "eq": "x = m₂/m₁; so m₂ = xm₁",
+          "why": "Defining x as the wanted ratio changes the unknown masses into one unknown."
+        },
+        {
+          "eq": "1/8 = (xm₁ − m₁)/(xm₁ + m₁)",
+          "why": "Replace each m two with xm one, and keep m one unchanged."
+        }
+      ],
+      "formula": "1/8 = (xm₁ − m₁)/(xm₁ + m₁)",
+      "vis": {
+        "sim": "none"
+      },
+      "start_sec": 48.459,
+      "audio_sec": 14.908,
+      "end_sec": 63.817
+    },
+    {
+      "id": 5,
+      "kind": "calculation",
+      "heading": "Cancel Common Mass",
+      "narration": "Factor m one from the top and bottom. The same m one cuts out. So one over eight equals x minus one, divided by x plus one. Now multiply both sides by eight times x plus one, step by step.",
+      "eqs": [
+        {
+          "eq": "1/8 = m₁(x − 1)/[m₁(x + 1)]",
+          "why": "Factoring shows the same nonzero mass m one on top and bottom."
+        },
+        {
+          "eq": "1/8 = (x − 1)/(x + 1)",
+          "why": "Cancel m one because the block mass is not zero."
+        },
+        {
+          "eq": "x + 1 = 8(x − 1)",
+          "why": "Cross-multiply to remove the fraction without changing equality."
+        }
+      ],
+      "formula": "x + 1 = 8(x − 1)",
+      "vis": {
+        "sim": "none"
+      },
+      "start_sec": 63.817,
+      "audio_sec": 15.826,
+      "end_sec": 80.093
+    },
+    {
+      "id": 6,
+      "kind": "calculation",
+      "heading": "Solve For Ratio",
+      "narration": "Expand the right side: eight times x is eight x, and eight times minus one is minus eight. Add eight to both sides. Then subtract x from both sides. Divide by seven, and x is nine over seven.",
+      "eqs": [
+        {
+          "eq": "x + 1 = 8x − 8",
+          "why": "Multiply eight by each term inside the brackets."
+        },
+        {
+          "eq": "x + 9 = 8x",
+          "why": "Add eight to both sides, keeping the equation balanced."
+        },
+        {
+          "eq": "9 = 7x; x = 9/7",
+          "why": "Subtract x, then divide both sides by seven."
+        }
+      ],
+      "formula": "x = 9/7",
+      "vis": {
+        "sim": "none"
+      },
+      "start_sec": 80.093,
+      "audio_sec": 16.531,
+      "end_sec": 97.074
+    },
+    {
+      "id": 7,
+      "kind": "check",
+      "heading": "Check Both Sides",
+      "narration": "Check the mass part carefully. The difference is nine minus seven, which is two. The total is nine plus seven, which is sixteen. Two over sixteen becomes one over eight, matching the given acceleration fraction exactly.",
+      "eqs": [
+        {
+          "eq": "(9 − 7)/(9 + 7) = 2/16 = 1/8",
+          "why": "The mass difference over the mass total matches the required one over eight."
+        },
+        {
+          "eq": "g × 1/8 = g/8",
+          "why": "Putting this fraction back gives the stated acceleration."
+        }
+      ],
+      "formula": "a = g(m₂ − m₁)/(m₁ + m₂)",
+      "vis": {
+        "sim": "none"
+      },
+      "start_sec": 97.074,
+      "audio_sec": 16.371,
+      "end_sec": 113.895
+    },
+    {
+      "id": 8,
+      "kind": "answer",
+      "heading": "State Final Answer",
+      "narration": "The ratio asked is m two divided by m one, so the answer is nine over seven. The ratio has no unit because kilograms cancel. This matches option one. The heavier mass is m two, as the pulley motion requires.",
+      "eqs": [
+        {
+          "eq": "m₂/m₁ = 9/7",
+          "why": "A mass divided by a mass has no unit, and option one is nine over seven."
+        }
+      ],
+      "formula": "m₂/m₁ = 9/7",
+      "vis": {
+        "sim": "none"
+      },
+      "start_sec": 113.895,
+      "audio_sec": 16.826,
+      "end_sec": 131.271
+    }
+  ],
+  "target_duration_sec": 90,
+  "presentation_style": "teacher_callout",
+  "duration_seconds": 131.271
+}

@@ -1,0 +1,42 @@
+{
+  "job_id": "vid_1798263514_0ef97c",
+  "title": "Ball in Glycerine",
+  "topic": "Physics • Fluids",
+  "created_at": 1798263514.071359,
+  "status": "done",
+  "source": "image",
+  "openai_usage": {
+    "model": "gpt-6-luna",
+    "prompt_tokens": 978,
+    "cached_tokens": 0,
+    "completion_tokens": 1621,
+    "reasoning_tokens": 0,
+    "total_tokens": 2599,
+    "input_cost_usd": 9.78e-05,
+    "output_cost_usd": 0.0008105,
+    "total_cost_usd": 0.0009083,
+    "projected_per_1000_usd": 0.908,
+    "under_budget": true,
+    "under_1_50_per_1000": true,
+    "budget_cap_per_video_usd": 0.0012,
+    "tier": "90s Deep Dive",
+    "narration_words": 326,
+    "narration_chars": 1857,
+    "finish_reason": "stop"
+  },
+  "render": {
+    "mode": "canvas_live",
+    "has_audio": true,
+    "duration_seconds": 176.85,
+    "deepgram": {
+      "used": true,
+      "model": "aura-2-thalia-en",
+      "characters": 1857,
+      "raw_speech_sec": 166.28,
+      "tempo_speed": 0.96,
+      "cost_usd": 0.05571
+    }
+  },
+  "has_audio": true,
+  "has_video": false
+}

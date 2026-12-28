@@ -1,0 +1,199 @@
+{
+  "mode": "question",
+  "title": "Ball in Glycerine",
+  "topic": "Physics • Fluids",
+  "question": {
+    "short_prompt": "m = 0.3 g, densities = 8 and 1.3 g cm⁻³, g = 10; find x.",
+    "given_terms": [
+      "m = 0.3 g; g = 10",
+      "Ball density = 8 g cm⁻³",
+      "Glycerine density = 1.3 g cm⁻³",
+      "Constant speed: net force = 0",
+      "Find: viscous force = x × 10⁻⁴ N"
+    ],
+    "formula_box": "At constant speed: Fᵥ = mg − ρₗVg; V = m/ρᵦ",
+    "correct_answer": "Fᵥ = 2.5125 × 10⁻⁴ N, so x = 2.5125",
+    "concept_rule": "At constant speed, weight is balanced by upthrust and viscous force."
+  },
+  "scenes": [
+    {
+      "id": 1,
+      "kind": "question_intro",
+      "heading": "Read Given Values",
+      "narration": "The ball has mass 0.3 grams, and density 8 grams per cubic centimetre. Glycerine density is 1.3 grams per cubic centimetre. Gravity is 10 metres per second squared. Find viscous force, written as x times 10 to the minus four newtons. The ball moves at constant speed after some time.",
+      "eqs": [
+        {
+          "eq": "m = 0.3 g; ρᵦ = 8 g/cm³; ρₗ = 1.3 g/cm³; g = 10 m/s²",
+          "why": "These are the given values; constant speed tells us the forces balance."
+        }
+      ],
+      "formula": "At constant speed: Fᵥ = mg − ρₗVg",
+      "vis": {
+        "sim": "none"
+      },
+      "start_sec": 0.0,
+      "audio_sec": 21.745,
+      "end_sec": 22.195
+    },
+    {
+      "id": 2,
+      "kind": "formula",
+      "heading": "Choose Force Rule",
+      "narration": "At constant speed, the total force is zero. Weight pulls down, while upthrust and viscous force push up. So viscous force equals weight minus upthrust. Here, m means ball mass, V means ball volume, and rho means density. This rule works because all three forces balance.",
+      "eqs": [
+        {
+          "eq": "mg = ρₗVg + Fᵥ",
+          "why": "The downward weight equals the two upward forces at constant speed."
+        }
+      ],
+      "formula": "Fᵥ = mg − ρₗVg",
+      "vis": {
+        "sim": "none"
+      },
+      "start_sec": 22.195,
+      "audio_sec": 21.074,
+      "end_sec": 43.72
+    },
+    {
+      "id": 3,
+      "kind": "simplify",
+      "heading": "Use Density Formula",
+      "narration": "We do not know the ball volume yet. Density equals mass divided by volume, so volume equals mass divided by ball density. Put that into the force rule. The two terms both contain mass and gravity, but keep them clear before putting in numbers.",
+      "eqs": [
+        {
+          "eq": "V = m/ρᵦ",
+          "why": "Rearrange density equals mass divided by volume to find volume."
+        },
+        {
+          "eq": "Fᵥ = mg − ρₗ(m/ρᵦ)g",
+          "why": "Replace the unknown ball volume with its mass divided by its density."
+        }
+      ],
+      "formula": "Fᵥ = mg(1 − ρₗ/ρᵦ)",
+      "vis": {
+        "sim": "none"
+      },
+      "start_sec": 43.72,
+      "audio_sec": 16.949,
+      "end_sec": 61.118
+    },
+    {
+      "id": 4,
+      "kind": "substitution",
+      "heading": "Put In Values",
+      "narration": "Now put in the values using kilograms and metres. The mass is 0.3 grams, or 0.0003 kilograms. Densities become 8000 and 1300 kilograms per cubic metre. Gravity is 10. Keep the density ratio together, then work it out slowly.",
+      "eqs": [
+        {
+          "eq": "m = 0.0003 kg; ρᵦ = 8000 kg/m³; ρₗ = 1300 kg/m³; g = 10 m/s²",
+          "why": "Convert grams and cubic centimetres to standard units before calculating newtons."
+        },
+        {
+          "eq": "Fᵥ = 0.0003 × 10 × (1 − 1300/8000)",
+          "why": "Each given value now takes the place of its matching letter."
+        }
+      ],
+      "formula": "Fᵥ = mg(1 − ρₗ/ρᵦ)",
+      "vis": {
+        "sim": "none"
+      },
+      "start_sec": 61.118,
+      "audio_sec": 21.119,
+      "end_sec": 82.687
+    },
+    {
+      "id": 5,
+      "kind": "calculation",
+      "heading": "Work Out Ratio",
+      "narration": "First, divide 1300 by 8000. That gives 0.1625. Subtract it from 1, giving 0.8375. This is the part of the ball's weight left after upthrust. Keep this result for the next multiplication.",
+      "eqs": [
+        {
+          "eq": "1300 ÷ 8000 = 0.1625",
+          "why": "Divide the glycerine density by the ball density."
+        },
+        {
+          "eq": "1 − 0.1625 = 0.8375",
+          "why": "Subtract the upthrust share from the full weight share."
+        }
+      ],
+      "formula": "Fᵥ = 0.0003 × 10 × 0.8375",
+      "vis": {
+        "sim": "none"
+      },
+      "start_sec": 82.687,
+      "audio_sec": 17.162,
+      "end_sec": 100.299
+    },
+    {
+      "id": 6,
+      "kind": "calculation",
+      "heading": "Multiply Stepwise",
+      "narration": "Now multiply the mass by gravity. 0.0003 times 10 is 0.003 newtons. Then multiply 0.003 by 0.8375. The answer is 0.0025125 newtons. Both sides of the force rule agree with the same balanced forces.",
+      "eqs": [
+        {
+          "eq": "0.0003 × 10 = 0.003",
+          "why": "Mass times gravity gives the ball's weight in newtons."
+        },
+        {
+          "eq": "0.003 × 0.8375 = 0.0025125 N",
+          "why": "Multiply the weight by the remaining fraction to get viscous force."
+        }
+      ],
+      "formula": "Fᵥ = 0.0025125 N",
+      "vis": {
+        "sim": "none"
+      },
+      "start_sec": 100.299,
+      "audio_sec": 26.114,
+      "end_sec": 126.863
+    },
+    {
+      "id": 7,
+      "kind": "second_answer",
+      "heading": "Find Requested x",
+      "narration": "The question writes force as x times 10 to the minus four newtons. Write 0.0025125 as 25.125 times 0.0001. Since 0.0001 is 10 to the minus four, x is 25.125. This is the requested number.",
+      "eqs": [
+        {
+          "eq": "0.0025125 N = 25.125 × 10⁻⁴ N",
+          "why": "Move the decimal four places right to match the question's form."
+        },
+        {
+          "eq": "x = 25.125",
+          "why": "The number multiplying 10 to the minus four is x."
+        }
+      ],
+      "formula": "Fᵥ = x × 10⁻⁴ N",
+      "vis": {
+        "sim": "none"
+      },
+      "start_sec": 126.863,
+      "audio_sec": 29.572,
+      "end_sec": 156.885
+    },
+    {
+      "id": 8,
+      "kind": "check",
+      "heading": "Check Units",
+      "narration": "Check the units: kilograms times metres per second squared gives newtons. The density ratio has no unit, so the final force is in newtons. The arithmetic gives x equal to 25.125. The supplied answer key says 25, which matches when rounded to the nearest whole number.",
+      "eqs": [
+        {
+          "eq": "kg × m/s² = N; 1 − ρₗ/ρᵦ has no unit",
+          "why": "The ratio is unit-free, so the force keeps the unit newtons."
+        },
+        {
+          "eq": "x = 25.125 ≈ 25",
+          "why": "The exact calculation rounds to the official whole-number answer."
+        }
+      ],
+      "formula": "Fᵥ = 2.5125 × 10⁻⁴ N; x ≈ 25",
+      "vis": {
+        "sim": "none"
+      },
+      "start_sec": 156.885,
+      "audio_sec": 19.411,
+      "end_sec": 176.846
+    }
+  ],
+  "target_duration_sec": 90,
+  "presentation_style": "teacher_callout",
+  "duration_seconds": 176.846
+}

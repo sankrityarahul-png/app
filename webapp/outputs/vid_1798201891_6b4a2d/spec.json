@@ -1,0 +1,288 @@
+{
+  "mode": "question",
+  "title": "Shrinking Earth Gravity",
+  "topic": "Physics • Gravitation",
+  "question": {
+    "short_prompt": "Earth’s radius shrinks by two percent while its mass stays constant; how does surface gravity change approximately?",
+    "options": [
+      "(1) decrease by 2%",
+      "(2) decrease by 4%",
+      "(3) increase by 2%",
+      "(4) increase by 4%"
+    ],
+    "correct_option_number": 4,
+    "correct_answer": "increase by 4%",
+    "concept_rule": "At constant mass, gravity varies inversely as radius squared.",
+    "correct_index": 3
+  },
+  "scenes": [
+    {
+      "id": 1,
+      "kind": "question_intro",
+      "heading": "Earth Gets Smaller",
+      "narration": "Imagine Earth shrinking slightly, while keeping exactly the same mass. We need predict how gravity at its surface changes.",
+      "steps": [
+        "Hold mass constant",
+        "Shrink Earth's radius"
+      ],
+      "formula": "g = GM/R²",
+      "vis": {
+        "sim": "orbit",
+        "actors": [
+          {
+            "icon": "earth",
+            "label": "Same mass",
+            "x": 0.45,
+            "y": 0.52
+          },
+          {
+            "icon": "satellite",
+            "label": "Surface",
+            "x": 0.73,
+            "y": 0.52
+          }
+        ],
+        "links": [
+          {
+            "from": 0,
+            "to": 1,
+            "style": "force",
+            "label": "Gravity",
+            "dir": "fwd"
+          }
+        ],
+        "focus": 0,
+        "callout": "Radius shrinks 2%"
+      },
+      "start_sec": 0.0,
+      "audio_sec": 8.32,
+      "end_sec": 8.5
+    },
+    {
+      "id": 2,
+      "kind": "concept_step",
+      "heading": "Gravity Formula",
+      "narration": "Surface gravity equals the gravitational constant times Earth's mass, divided by the square of its radius. Mass does not change here.",
+      "steps": [
+        "Mass stays fixed",
+        "Radius is squared"
+      ],
+      "formula": "g ∝ 1/R²",
+      "vis": {
+        "sim": "orbit",
+        "actors": [
+          {
+            "icon": "earth",
+            "label": "Mass fixed",
+            "x": 0.45,
+            "y": 0.52
+          },
+          {
+            "icon": "satellite",
+            "label": "Distance R",
+            "x": 0.76,
+            "y": 0.52
+          }
+        ],
+        "links": [
+          {
+            "from": 0,
+            "to": 1,
+            "style": "force",
+            "label": "Attraction",
+            "dir": "fwd"
+          }
+        ],
+        "focus": 1,
+        "callout": "Smaller R, stronger g"
+      },
+      "start_sec": 8.5,
+      "audio_sec": 8.8,
+      "end_sec": 17.48
+    },
+    {
+      "id": 3,
+      "kind": "solve_step",
+      "heading": "Set New Radius",
+      "narration": "Let the original radius be R. After shrinking by two percent, the new radius is zero point nine eight R.",
+      "steps": [
+        "Original radius: R",
+        "New radius: 0.98R"
+      ],
+      "formula": "R′ = 0.98R",
+      "vis": {
+        "sim": "orbit",
+        "actors": [
+          {
+            "icon": "earth",
+            "label": "Original R",
+            "x": 0.42,
+            "y": 0.52
+          },
+          {
+            "icon": "earth",
+            "label": "New 0.98R",
+            "x": 0.73,
+            "y": 0.52
+          }
+        ],
+        "links": [
+          {
+            "from": 0,
+            "to": 1,
+            "style": "block",
+            "label": "Shrinks",
+            "dir": "fwd"
+          }
+        ],
+        "focus": 1,
+        "callout": "Same Earth mass"
+      },
+      "start_sec": 17.48,
+      "audio_sec": 7.52,
+      "end_sec": 25.18
+    },
+    {
+      "id": 4,
+      "kind": "solve_step",
+      "heading": "Compare Gravity",
+      "narration": "The new-to-old gravity ratio is R squared divided by zero point nine eight R squared. The R terms cancel.",
+      "steps": [
+        "Write gravity ratio",
+        "Cancel common radius"
+      ],
+      "formula": "g′/g = 1/(0.98)²",
+      "vis": {
+        "sim": "orbit",
+        "actors": [
+          {
+            "icon": "earth",
+            "label": "Old radius R",
+            "x": 0.35,
+            "y": 0.52
+          },
+          {
+            "icon": "earth",
+            "label": "New radius",
+            "x": 0.66,
+            "y": 0.52
+          },
+          {
+            "icon": "satellite",
+            "label": "Gravity rises",
+            "x": 0.84,
+            "y": 0.3
+          }
+        ],
+        "links": [
+          {
+            "from": 0,
+            "to": 1,
+            "style": "block",
+            "label": "Radius decreases",
+            "dir": "fwd"
+          },
+          {
+            "from": 1,
+            "to": 2,
+            "style": "force",
+            "label": "Stronger pull",
+            "dir": "fwd"
+          }
+        ],
+        "focus": 2,
+        "callout": "Inverse-square effect"
+      },
+      "start_sec": 25.18,
+      "audio_sec": 6.92,
+      "end_sec": 32.28
+    },
+    {
+      "id": 5,
+      "kind": "solve_step",
+      "heading": "Approximate Change",
+      "narration": "Evaluating gives about one point zero four one. That is roughly four point one percent higher, approximately a four percent increase.",
+      "steps": [
+        "Ratio is about 1.041",
+        "Increase is about 4.1%"
+      ],
+      "formula": "1/0.98² ≈ 1.041",
+      "vis": {
+        "sim": "orbit",
+        "actors": [
+          {
+            "icon": "earth",
+            "label": "Smaller radius",
+            "x": 0.42,
+            "y": 0.53
+          },
+          {
+            "icon": "satellite",
+            "label": "Greater gravity",
+            "x": 0.73,
+            "y": 0.38
+          }
+        ],
+        "links": [
+          {
+            "from": 0,
+            "to": 1,
+            "style": "force",
+            "label": "Gravity increases",
+            "dir": "fwd"
+          }
+        ],
+        "focus": 1,
+        "callout": "About 4% increase"
+      },
+      "start_sec": 32.28,
+      "audio_sec": 8.24,
+      "end_sec": 40.7
+    },
+    {
+      "id": 6,
+      "kind": "answer_reveal",
+      "heading": "Choose Four",
+      "narration": "So surface gravity increases by approximately four percent. The correct choice is option four: increase by four percent.",
+      "steps": [
+        "Select option four",
+        "Gravity increases approximately 4%"
+      ],
+      "formula": "Δg/g ≈ +4%",
+      "vis": {
+        "sim": "orbit",
+        "actors": [
+          {
+            "icon": "earth",
+            "label": "Radius −2%",
+            "x": 0.42,
+            "y": 0.52
+          },
+          {
+            "icon": "satellite",
+            "label": "Gravity +4%",
+            "x": 0.72,
+            "y": 0.4
+          }
+        ],
+        "links": [
+          {
+            "from": 0,
+            "to": 1,
+            "style": "force",
+            "label": "Increase",
+            "dir": "fwd"
+          }
+        ],
+        "focus": 1,
+        "callout": "Answer: (4)"
+      },
+      "start_sec": 40.7,
+      "audio_sec": 7.96,
+      "end_sec": 49.11
+    }
+  ],
+  "target_duration_sec": 60,
+  "presentation_style": "teacher_callout",
+  "duration_seconds": 49.11
+}

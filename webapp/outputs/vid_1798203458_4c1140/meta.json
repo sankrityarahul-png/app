@@ -1,0 +1,42 @@
+{
+  "job_id": "vid_1798203458_4c1140",
+  "title": "Projectile Range Ratio",
+  "topic": "Physics • Projectile Motion",
+  "created_at": 1798203458.431652,
+  "status": "done",
+  "source": "image",
+  "openai_usage": {
+    "model": "gpt-6-luna",
+    "prompt_tokens": 844,
+    "cached_tokens": 0,
+    "completion_tokens": 1045,
+    "reasoning_tokens": 0,
+    "total_tokens": 1889,
+    "input_cost_usd": 8.44e-05,
+    "output_cost_usd": 0.0005225,
+    "total_cost_usd": 0.0006069,
+    "projected_per_1000_usd": 0.607,
+    "under_budget": true,
+    "under_1_50_per_1000": true,
+    "budget_cap_per_video_usd": 0.0012,
+    "tier": "90s Deep Dive",
+    "narration_words": 240,
+    "narration_chars": 1384,
+    "finish_reason": "stop"
+  },
+  "render": {
+    "mode": "canvas_live",
+    "has_audio": true,
+    "duration_seconds": 89.54,
+    "deepgram": {
+      "used": true,
+      "model": "aura-2-thalia-en",
+      "characters": 1384,
+      "raw_speech_sec": 89.96,
+      "tempo_speed": 1.025,
+      "cost_usd": 0.04152
+    }
+  },
+  "has_audio": true,
+  "has_video": false
+}

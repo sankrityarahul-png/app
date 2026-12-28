@@ -1,0 +1,44 @@
+{
+  "job_id": "cpt_1798267075_d48d8b",
+  "title": "Why Sound Shifts",
+  "topic": "Physics • Doppler Effect",
+  "mode": "concept",
+  "created_at": 1798267075.9057121,
+  "status": "done",
+  "source": "concept",
+  "openai_usage": {
+    "model": "gpt-6-luna",
+    "prompt_tokens": 1051,
+    "cached_tokens": 0,
+    "completion_tokens": 1665,
+    "reasoning_tokens": 0,
+    "total_tokens": 2716,
+    "input_cost_usd": 0.0001051,
+    "output_cost_usd": 0.0008325,
+    "total_cost_usd": 0.0009376,
+    "projected_per_1000_usd": 0.938,
+    "under_budget": true,
+    "under_1_50_per_1000": true,
+    "budget_cap_per_video_usd": 0.001,
+    "tier": "60s Standard",
+    "narration_words": 92,
+    "narration_chars": 532,
+    "code_chars": 3774,
+    "finish_reason": "stop"
+  },
+  "render": {
+    "mode": "canvas_live",
+    "has_audio": true,
+    "duration_seconds": 60.0,
+    "deepgram": {
+      "used": true,
+      "model": "aura-2-thalia-en",
+      "characters": 532,
+      "raw_speech_sec": 33.24,
+      "tempo_speed": 0.88,
+      "cost_usd": 0.01596
+    }
+  },
+  "has_audio": true,
+  "has_video": false
+}

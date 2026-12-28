@@ -1,0 +1,32 @@
+{
+  "job_id": "demo_pendulum_30s",
+  "title": "Mean Time, Measured Right",
+  "topic": "Physics • Units and Measurements",
+  "created_at": 1798122717.5994735,
+  "status": "done",
+  "source": "demo_seed",
+  "openai_usage": {
+    "model": "gpt-6-luna",
+    "prompt_tokens": 960,
+    "cached_tokens": 0,
+    "completion_tokens": 2499,
+    "reasoning_tokens": 0,
+    "total_tokens": 3459,
+    "total_cost_usd": 0.001345,
+    "projected_per_1000_usd": 1.345,
+    "under_1_50_per_1000": true,
+    "budget_cap_per_video_usd": 0.0015
+  },
+  "render": {
+    "mp4_path": "C:\\Users\\91834\\Desktop\\RA-websi\\webapp\\outputs\\demo_pendulum_30s\\video.mp4",
+    "duration_seconds": 29.44,
+    "within_30s": true,
+    "size_bytes": 1333030,
+    "deepgram": {
+      "used": true,
+      "model": "aura-2-thalia-en",
+      "characters": 321,
+      "cost_usd": 0.00963
+    }
+  }
+}
