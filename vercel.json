@@ -3,7 +3,7 @@
   "functions": {
     "api/index.py": {
       "maxDuration": 60,
-      "excludeFiles": "{Jee/**,Neet/**,Neet'/**,Ap eamcet/**,ts eamcet/**,video_demo/**,webapp/outputs/**,webapp/data/app_users.db*,webapp/universal_renderer.py,webapp/optics_anim.py,webapp/optics_reallife_anim.py,webapp/reallife_anim.py,webapp/visual_scene_engine.py,webapp/bulk_index_all.py,**/__pycache__/**}"
+      "excludeFiles": "{Jee/**,Neet*/**,*eamcet/**,video_demo/**,webapp/outputs/**,webapp/data/app_users*,webapp/*anim.py,webapp/universal_renderer.py,webapp/visual_scene_engine.py,webapp/bulk_index_all.py,**/__pycache__/**}"
     }
   },
   "rewrites": [
