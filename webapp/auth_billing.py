@@ -28,10 +28,11 @@ import requests
 
 from supabase_store import is_supabase_enabled, sb_delete, sb_insert, sb_select, sb_select_one, sb_update
 
+_IS_VERCEL = os.environ.get("VERCEL") == "1"
 DATA_DIR = Path(__file__).resolve().parent / "data"
-if os.environ.get("VERCEL") != "1":
+if not _IS_VERCEL:
     DATA_DIR.mkdir(parents=True, exist_ok=True)
-DB_PATH = DATA_DIR / "app_users.db"
+DB_PATH = Path("/tmp/app_users.db") if _IS_VERCEL else (DATA_DIR / "app_users.db")
 
 SESSION_COOKIE = "sv_session"
 SESSION_TTL_SEC = 30 * 24 * 3600  # 30 days
@@ -224,7 +225,8 @@ def init_auth_db() -> None:
                 except sqlite3.OperationalError:
                     pass
             c.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_sub ON users(google_sub) WHERE google_sub IS NOT NULL AND google_sub != ''")
-            c.execute("PRAGMA journal_mode=WAL")
+            if not _IS_VERCEL:
+                c.execute("PRAGMA journal_mode=WAL")
             c.commit()
         finally:
             c.close()

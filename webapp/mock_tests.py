@@ -31,9 +31,10 @@ import requests
 
 from supabase_store import is_supabase_enabled, sb_insert, sb_select, sb_select_one, sb_update
 
+_IS_VERCEL = os.environ.get("VERCEL") == "1"
 DATA_DIR = Path(__file__).resolve().parent / "data"
 PYQ_DB = DATA_DIR / "pyq_bank.db"
-USERS_DB = DATA_DIR / "app_users.db"
+USERS_DB = Path("/tmp/app_users.db") if _IS_VERCEL else (DATA_DIR / "app_users.db")
 ROOT_DIR = Path(__file__).resolve().parent.parent
 ALLOWED_EXAM_ROOTS = [
     (ROOT_DIR / d).resolve()
@@ -133,7 +134,8 @@ def init_mock_db() -> None:
     if is_supabase_enabled():
         return
     with _LOCK, closing(_user_conn()) as c:
-        c.execute("PRAGMA journal_mode=WAL")
+        if not _IS_VERCEL:
+            c.execute("PRAGMA journal_mode=WAL")
         c.executescript(
             """
             CREATE TABLE IF NOT EXISTS active_tests (

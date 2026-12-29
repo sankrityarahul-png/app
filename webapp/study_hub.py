@@ -210,7 +210,8 @@ def init_hub_db() -> None:
     if is_supabase_enabled():
         return
     with _LOCK, closing(sqlite3.connect(str(USERS_DB), timeout=20)) as c:
-        c.execute("PRAGMA journal_mode=WAL")
+        if os.environ.get("VERCEL") != "1":
+            c.execute("PRAGMA journal_mode=WAL")
         c.executescript(
             """
             CREATE TABLE IF NOT EXISTS chapter_kits (

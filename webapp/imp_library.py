@@ -759,9 +759,9 @@ def _build_all() -> dict[str, Any]:
             }
         )
 
-    CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
     if os.environ.get("VERCEL") != "1":
         try:
+            CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
             CACHE_PATH.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
         except OSError:
             pass

@@ -1371,6 +1371,18 @@ def api_delete_video(job_id: str):
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 
+@app.get("/api/health")
+def api_health():
+    return {
+        "ok": True,
+        "vercel": IS_VERCEL,
+        "supabase_enabled": is_supabase_enabled(),
+        "pyq_db_exists": (WEBAPP_DIR / "data" / "pyq_bank.db").is_file(),
+        "imp_cache_exists": (WEBAPP_DIR / "data" / "imp_library_cache.json").is_file(),
+        "static_exists": (STATIC_DIR / "index.html").is_file(),
+    }
+
+
 @app.get("/")
 def serve_index():
     return FileResponse(str(STATIC_DIR / "index.html"))
