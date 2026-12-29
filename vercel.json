@@ -2,8 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "functions": {
     "api/index.py": {
-      "maxDuration": 60,
-      "excludeFiles": "{Jee/**,Neet*/**,*eamcet/**,video_demo/**,webapp/outputs/**,webapp/data/app_users*,webapp/*anim.py,webapp/universal_renderer.py,webapp/visual_scene_engine.py,webapp/bulk_index_all.py,**/__pycache__/**}"
+      "maxDuration": 60
     }
   },
   "rewrites": [

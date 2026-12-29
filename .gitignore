@@ -11,6 +11,15 @@ venv/
 !.env.example
 .vercel/
 
+# Large exam PDFs & demo media (host PDFs in Supabase Storage + set PDF_BASE_URL)
+/Jee/
+/Ap eamcet/
+/Neet/
+/Neet'/
+/ts eamcet/
+/video_demo/
+/imp/neet 2026 Trend analysis.pdf
+
 # Generated runtime artifacts & local writable user DBs
 webapp/outputs/
 webapp/data/app_users.db
@@ -19,5 +28,17 @@ webapp/data/app_users.db-shm
 webapp/data/pyq_bank.db-wal
 webapp/data/pyq_bank.db-shm
 
+# Local-only helper / legacy MP4 renderer scripts (not needed on Vercel)
+webapp/universal_renderer.py
+webapp/optics_anim.py
+webapp/optics_reallife_anim.py
+webapp/reallife_anim.py
+webapp/visual_scene_engine.py
+webapp/bulk_index_all.py
+webapp/start_webapp.ps1
+webapp/sync_user_to_supabase.py
+webapp/upload_pdfs_to_storage.py
+
 # Note: keep webapp/data/pyq_bank.db (12 MB read-only archive),
-# webapp/data/imp_library_cache.json, imp/, and IIT-JEE-Formula-PCM.pdf tracked for Vercel!
+# webapp/data/imp_library_cache.json, the 9 unique PDFs in imp/,
+# and IIT-JEE-Formula-PCM.pdf tracked for Vercel!
