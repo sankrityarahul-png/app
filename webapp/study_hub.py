@@ -29,8 +29,9 @@ from chapter_recaps import get_curated_recap
 from formula_bank import get_chapter_formulas
 from imp_library import get_chapter_imp_enrichment
 from luna_engine import MODEL, compute_openai_cost
-from mock_tests import PYQ_DB, USERS_DB, parse_mcq_row
+from mock_tests import PYQ_DB, USERS_DB, _pyq_conn, parse_mcq_row
 from pyq_bank import TOPIC_RULES, pick_reference_questions
+from supabase_store import is_supabase_enabled, sb_insert, sb_select, sb_select_one
 
 _LOCK = threading.RLock()
 _ROADMAP_CACHE: dict[str, Any] | None = None
@@ -206,6 +207,8 @@ Rules:
 
 
 def init_hub_db() -> None:
+    if is_supabase_enabled():
+        return
     with _LOCK, closing(sqlite3.connect(str(USERS_DB), timeout=20)) as c:
         c.execute("PRAGMA journal_mode=WAL")
         c.executescript(
@@ -252,14 +255,18 @@ def get_hub_roadmap(force: bool = False) -> dict[str, Any]:
 
     init_hub_db()
     cached_keys: set[str] = set()
-    with closing(sqlite3.connect(str(USERS_DB), timeout=20)) as uc:
-        for (k,) in uc.execute("SELECT cache_key FROM chapter_kits"):
-            cached_keys.add(k)
+    if is_supabase_enabled():
+        for r in sb_select("sv_chapter_kits", columns="cache_key"):
+            if r.get("cache_key"):
+                cached_keys.add(r["cache_key"])
+    else:
+        with closing(sqlite3.connect(str(USERS_DB), timeout=20)) as uc:
+            for (k,) in uc.execute("SELECT cache_key FROM chapter_kits"):
+                cached_keys.add(k)
 
     # Aggregate PYQ & clean MCQ counts by (exam, subject, topic)
     counts: dict[tuple[str, str, str], dict[str, int]] = defaultdict(lambda: {"pyqs": 0, "clean_mcqs": 0, "all_mcqs": 0})
-    with closing(sqlite3.connect(str(PYQ_DB), timeout=20)) as c:
-        c.row_factory = sqlite3.Row
+    with closing(_pyq_conn()) as c:
         rows = c.execute(
             "SELECT id, exam, year, shift, q_num, subject, topic, page_num, text, answer_key FROM questions"
         ).fetchall()
@@ -426,8 +433,7 @@ def find_repeated_pyqs(exam: str, subject: str, topic: str, max_groups: int = 8)
     """$0.00 OpenAI cross-year repeated question / recurring concept finder on real archive PYQs."""
     exam_list = _norm_exam_filter(exam)
     placeholders = ",".join("?" for _ in exam_list)
-    with closing(sqlite3.connect(str(PYQ_DB), timeout=20)) as c:
-        c.row_factory = sqlite3.Row
+    with closing(_pyq_conn()) as c:
         rows = c.execute(
             f"""
             SELECT q.id, q.paper_id, q.exam, q.year, q.shift, q.q_num, q.subject, q.topic,
@@ -577,8 +583,7 @@ def get_chapter_detail(exam: str, subject: str, topic: str) -> dict[str, Any]:
 
     exam_list = _norm_exam_filter(exam)
     placeholders = ",".join("?" for _ in exam_list)
-    with closing(sqlite3.connect(str(PYQ_DB), timeout=20)) as c:
-        c.row_factory = sqlite3.Row
+    with closing(_pyq_conn()) as c:
         rows = c.execute(
             f"""
             SELECT q.id, q.exam, q.year, q.shift, q.q_num, q.subject, q.topic,
@@ -623,12 +628,18 @@ def get_chapter_detail(exam: str, subject: str, topic: str) -> dict[str, Any]:
 
     ckey = f"{track_key}::{subject}::{topic}"
     ai_kit = None
-    with closing(sqlite3.connect(str(USERS_DB), timeout=20)) as uc:
-        uc.row_factory = sqlite3.Row
-        krow = uc.execute("SELECT kit_json FROM chapter_kits WHERE cache_key=?", (ckey,)).fetchone()
-        if krow:
+    if is_supabase_enabled():
+        krow = sb_select_one("sv_chapter_kits", {"cache_key": f"eq.{ckey}"}, columns="kit_json")
+        if krow and krow.get("kit_json"):
             ai_kit = json.loads(krow["kit_json"])
             ai_kit["source"] = "ai_cached"
+    else:
+        with closing(sqlite3.connect(str(USERS_DB), timeout=20)) as uc:
+            uc.row_factory = sqlite3.Row
+            krow = uc.execute("SELECT kit_json FROM chapter_kits WHERE cache_key=?", (ckey,)).fetchone()
+            if krow:
+                ai_kit = json.loads(krow["kit_json"])
+                ai_kit["source"] = "ai_cached"
 
     kit = ai_kit or _build_instant_kit(track_key, subject, topic, chap_meta, parsed_list, repeated, formulas_info)
     imp_insights = get_chapter_imp_enrichment(track_key, subject, topic)
@@ -656,11 +667,16 @@ def generate_chapter_kit(exam: str, subject: str, topic: str, api_key: str | Non
         ref_exam = track_key
 
     ckey = f"{track_key}::{subject}::{topic}"
-    with closing(sqlite3.connect(str(USERS_DB), timeout=20)) as uc:
-        uc.row_factory = sqlite3.Row
-        prev = uc.execute("SELECT kit_json FROM chapter_kits WHERE cache_key=?", (ckey,)).fetchone()
-        if prev:
+    if is_supabase_enabled():
+        prev = sb_select_one("sv_chapter_kits", {"cache_key": f"eq.{ckey}"}, columns="kit_json")
+        if prev and prev.get("kit_json"):
             return {"kit": json.loads(prev["kit_json"]), "cached": True, "openai_usage": None}
+    else:
+        with closing(sqlite3.connect(str(USERS_DB), timeout=20)) as uc:
+            uc.row_factory = sqlite3.Row
+            prev = uc.execute("SELECT kit_json FROM chapter_kits WHERE cache_key=?", (ckey,)).fetchone()
+            if prev:
+                return {"kit": json.loads(prev["kit_json"]), "cached": True, "openai_usage": None}
 
     key = api_key or os.environ.get("OPENAI_API_KEY")
     if not key:
@@ -683,11 +699,27 @@ def generate_chapter_kit(exam: str, subject: str, topic: str, api_key: str | Non
     kit = json.loads(resp.choices[0].message.content or "{}")
     usage = compute_openai_cost(resp.usage)
 
-    with _LOCK, closing(sqlite3.connect(str(USERS_DB), timeout=20)) as uc:
-        uc.execute(
-            "INSERT OR REPLACE INTO chapter_kits (cache_key, exam, subject, topic, kit_json, openai_cost_usd, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (ckey, track_key, subject, topic, json.dumps(kit, ensure_ascii=False), float(usage["total_cost_usd"]), time.time()),
+    if is_supabase_enabled():
+        sb_insert(
+            "sv_chapter_kits",
+            {
+                "cache_key": ckey,
+                "exam": track_key,
+                "subject": subject,
+                "topic": topic,
+                "kit_json": json.dumps(kit, ensure_ascii=False),
+                "openai_cost_usd": float(usage["total_cost_usd"]),
+                "created_at": time.time(),
+            },
+            upsert=True,
+            on_conflict="cache_key",
         )
-        uc.commit()
+    else:
+        with _LOCK, closing(sqlite3.connect(str(USERS_DB), timeout=20)) as uc:
+            uc.execute(
+                "INSERT OR REPLACE INTO chapter_kits (cache_key, exam, subject, topic, kit_json, openai_cost_usd, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (ckey, track_key, subject, topic, json.dumps(kit, ensure_ascii=False), float(usage["total_cost_usd"]), time.time()),
+            )
+            uc.commit()
     invalidate_hub_cache()
     return {"kit": kit, "cached": False, "openai_usage": usage}

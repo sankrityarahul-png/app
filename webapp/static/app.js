@@ -1,5 +1,5 @@
 const state = {
-  activeView: "studio",
+  activeView: "home",
   activeTab: "image",
   targetSeconds: 60,
   imageFile: null,
@@ -61,8 +61,15 @@ function showToast(text, isErr = false, ms = 4500) {
 function switchView(name) {
   if (!name || !$(`view-${name}`)) return;
   state.activeView = name;
+  const resourceViews = new Set(["hub", "imp", "pyq", "qgen", "library"]);
   document.querySelectorAll(".main-nav .nav-btn[data-view]").forEach((b) => b.classList.toggle("active", b.dataset.view === name));
+  const resBtn = $("btnNavResources");
+  if (resBtn) resBtn.classList.toggle("active", resourceViews.has(name));
+  const resMenu = $("navResourcesMenu");
+  if (resMenu) resMenu.classList.add("hidden");
+  if (resBtn) resBtn.setAttribute("aria-expanded", "false");
   document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${name}`));
+  if (name === "home" && window.loadPricingRoadmap) { window.loadPricingRoadmap(); }
   if (name === "pyq") { loadArchive(); loadPyqQuestions(); }
   if (name === "hub" && window.loadStudyHub) { window.loadStudyHub(); }
   if (name === "imp" && window.loadImpGuides) { window.loadImpGuides(); }
@@ -523,7 +530,7 @@ function renderPlans() {
 
   const yearly = state.billingCycle === "yearly";
   syncCycleToggles();
-  $("pricingGrid").innerHTML = (data.plans || []).map((p) => {
+  const cardsHtml = (data.plans || []).map((p) => {
     const ds = dealStats(p);
     const price = yearly ? p.yearly_inr : p.monthly_inr;
     const isCurrent = u && u.plan === p.id;
@@ -549,8 +556,13 @@ function renderPlans() {
       </div>`;
   }).join("");
 
-  $("pricingGrid").querySelectorAll("[data-buy-plan]").forEach((btn) => {
-    btn.addEventListener("click", () => startCheckout(btn.dataset.buyPlan, btn));
+  ["pricingGrid", "homePricingGrid"].forEach((gid) => {
+    const gridEl = $(gid);
+    if (!gridEl) return;
+    gridEl.innerHTML = cardsHtml;
+    gridEl.querySelectorAll("[data-buy-plan]").forEach((btn) => {
+      btn.addEventListener("click", () => startCheckout(btn.dataset.buyPlan, btn));
+    });
   });
 }
 
@@ -743,10 +755,13 @@ async function loadConfig() {
 
 async function loadStats() {
   const s = await fetchJson("/api/stats");
-  if ($("kpiVideos")) $("kpiVideos").textContent = s.total_videos;
+  if ($("kpiVideos")) $("kpiVideos").textContent = Number(s.total_videos || 0).toLocaleString("en-IN");
   if (s.archive) {
-    if ($("kpiPapers")) $("kpiPapers").textContent = s.archive.total_unique_papers;
-    if ($("kpiQs")) $("kpiQs").textContent = s.archive.total_indexed_questions;
+    const pp = Number(s.archive.total_unique_papers || 0).toLocaleString("en-IN");
+    const qq = Number(s.archive.total_indexed_questions || 0).toLocaleString("en-IN");
+    if ($("kpiPapers")) $("kpiPapers").textContent = pp;
+    if ($("kpiQs")) $("kpiQs").textContent = qq;
+    if ($("homeHeroQs")) $("homeHeroQs").textContent = qq;
     renderExamCards(s.archive);
   }
 }
@@ -1024,8 +1039,8 @@ async function loadGeneratedBank() {
                 <span class="tag">${escapeHtml(q.difficulty)}</span>
               </div>
               <div class="mini-actions">
-                <button class="btn btn-primary btn-sm" data-gen-video="${q.id}">Create Video</button>
-                <button class="btn btn-danger btn-sm" data-gen-del="${q.id}">Delete</button>
+                <button class="btn btn-primary btn-sm" data-gen-video="${q.id}">Solve Step-by-Step</button>
+                <button class="btn btn-quiet-del btn-sm" data-gen-del="${q.id}">Remove</button>
               </div>
             </div>
             <div class="q-text">${escapeHtml(q.question_text)}</div>
@@ -1322,43 +1337,61 @@ async function generateSpec() {
   }
 }
 
-async function loadLibrary() {
-  const data = await fetchJson("/api/videos");
+let _libCache = [];
+let _libFilterMode = "all";
+
+function renderLibraryGrid() {
   const grid = $("libraryGrid");
-  const playable = data.videos.filter((m) => m.has_audio || m.has_video || m.status === "done");
-  grid.innerHTML = playable.length ? playable.map((m) => {
+  if (!grid) return;
+  const q = String($("librarySearch")?.value || "").trim().toLowerCase();
+  const filtered = _libCache.filter((m) => {
+    if (_libFilterMode === "concept" && m.mode !== "concept") return false;
+    if (_libFilterMode === "question" && m.mode === "concept") return false;
+    if (q) {
+      const hay = `${m.title || ""} ${m.topic || ""} ${m.job_id || ""}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+  grid.innerHTML = filtered.length ? filtered.map((m) => {
     const r = m.render || {};
     const dur = r.duration_seconds ? `${Math.round(Number(r.duration_seconds))}s` : "";
     return `<div class="lib-card">
+      <div class="lib-card-top">
+        <span class="tag ${m.mode === "concept" ? "green" : "amber"}">${m.mode === "concept" ? "Concept" : "Question"}</span>
+        ${dur ? `<span class="lib-dur">${dur}</span>` : ""}
+      </div>
       <h4>${escapeHtml(m.title || m.job_id)}</h4>
       <div class="muted-sm">${escapeHtml(m.topic || "")}</div>
-      <div class="lib-meta">
-        ${dur ? `<span class="tag cyan">${dur}</span>` : ""}
-        ${m.mode === "concept" ? `<span class="tag violet">Concept</span>` : `<span class="tag amber">Question</span>`}
-      </div>
       <div class="lib-actions">
-        <button class="btn btn-secondary btn-sm" data-open="${m.job_id}">Watch</button>
+        <button class="btn btn-secondary btn-sm lib-open-btn" data-open="${m.job_id}">Open Explainer</button>
         ${m.has_video ? `<a class="btn btn-ghost btn-sm" href="/api/videos/${m.job_id}/download" download>MP4</a>` : ""}
-        <button class="btn btn-danger btn-sm" data-del="${m.job_id}">Delete</button>
+        <button class="btn btn-quiet-del btn-sm" data-del="${m.job_id}">Remove</button>
       </div>
     </div>`;
-  }).join("") : `<div class="muted-sm">No videos yet — create your first one!</div>`;
+  }).join("") : `<div class="muted-sm">No matching explainers found.</div>`;
 
   grid.querySelectorAll("[data-open]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const id = btn.dataset.open;
-      const meta = data.videos.find((x) => x.job_id === id);
+      const meta = _libCache.find((x) => x.job_id === id);
       switchView("studio");
       showPlayer(id, meta);
     });
   });
   grid.querySelectorAll("[data-del]").forEach((btn) => {
     btn.addEventListener("click", async () => {
-      if (!confirm("Delete this video?")) return;
+      if (!confirm("Remove this saved explainer?")) return;
       await fetchJson(`/api/videos/${encodeURIComponent(btn.dataset.del)}`, { method: "DELETE" });
       loadLibrary(); loadStats();
     });
   });
+}
+
+async function loadLibrary() {
+  const data = await fetchJson("/api/videos");
+  _libCache = (data.videos || []).filter((m) => m.has_audio || m.has_video || m.status === "done");
+  renderLibraryGrid();
 }
 
 function getSelectedSeconds() {
@@ -1370,6 +1403,101 @@ function getSelectedSeconds() {
 
 function wireEvents() {
   document.querySelectorAll(".main-nav .nav-btn[data-view]").forEach((b) => b.addEventListener("click", () => switchView(b.dataset.view)));
+  document.querySelectorAll(".nav-dd-item[data-view]").forEach((b) => b.addEventListener("click", () => {
+    switchView(b.dataset.view);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }));
+  if ($("btnBrandHome")) $("btnBrandHome").addEventListener("click", () => { switchView("home"); window.scrollTo({ top: 0, behavior: "smooth" }); });
+  if ($("btnNavResources") && $("navResourcesMenu")) {
+    $("btnNavResources").addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      const menu = $("navResourcesMenu");
+      const open = menu.classList.toggle("hidden") === false;
+      $("btnNavResources").setAttribute("aria-expanded", String(open));
+    });
+    document.addEventListener("click", (ev) => {
+      const dd = $("navResourcesDd");
+      if (dd && !dd.contains(ev.target)) {
+        $("navResourcesMenu").classList.add("hidden");
+        $("btnNavResources").setAttribute("aria-expanded", "false");
+      }
+    });
+  }
+  if ($("topSearchForm")) {
+    $("topSearchForm").addEventListener("submit", (ev) => {
+      ev.preventDefault();
+      const q = ($("topGlobalSearch").value || "").trim();
+      if (!q) return switchView("pyq");
+      if ($("qFilterText")) $("qFilterText").value = q;
+      switchView("pyq");
+      setTimeout(() => {
+        if ($("qFilterText")) $("qFilterText").scrollIntoView({ behavior: "smooth", block: "center" });
+      }, 120);
+    });
+  }
+  if ($("btnHeroStart")) $("btnHeroStart").addEventListener("click", () => { switchView("studio"); window.scrollTo({ top: 0, behavior: "smooth" }); });
+  if ($("btnHeroMock")) $("btnHeroMock").addEventListener("click", () => { switchView("mock"); window.scrollTo({ top: 0, behavior: "smooth" }); });
+  if ($("btnHeroChart")) $("btnHeroChart").addEventListener("click", () => {
+    switchView("imp");
+    setTimeout(() => {
+      const tab = document.querySelector('#impTabs .nav-btn[data-itab="weightage"]');
+      if (tab) tab.click();
+    }, 80);
+  });
+  if ($("btnHeroRemindPyq")) $("btnHeroRemindPyq").addEventListener("click", () => { switchView("pyq"); window.scrollTo({ top: 0, behavior: "smooth" }); });
+  if ($("btnHeroRemindGo")) $("btnHeroRemindGo").addEventListener("click", () => { switchView("mock"); window.scrollTo({ top: 0, behavior: "smooth" }); });
+  if ($("btnHomeOpenDeals")) $("btnHomeOpenDeals").addEventListener("click", () => openEntryDealModal(true));
+  if ($("btnHomeOpenAuth")) $("btnHomeOpenAuth").addEventListener("click", () => openAuthModal("login"));
+  // Interactive Home Mini-Demo Tabs + Live 1-Question MCQ check
+  document.querySelectorAll("#homeDemoTabs .demo-tab[data-demo]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const target = btn.dataset.demo;
+      document.querySelectorAll("#homeDemoTabs .demo-tab").forEach((x) => {
+        const active = x === btn;
+        x.classList.toggle("active", active);
+        x.setAttribute("aria-selected", String(active));
+      });
+      document.querySelectorAll(".demo-pane").forEach((p) => {
+        p.classList.toggle("active", p.id === `demo-pane-${target}`);
+      });
+    });
+  });
+  if ($("btnDemoTryConcept")) {
+    $("btnDemoTryConcept").addEventListener("click", () => {
+      switchView("studio");
+      switchTab("concept");
+      if ($("conceptTitle")) { $("conceptTitle").focus(); }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  }
+  const demoRes = $("homeDemoMcqResult");
+  document.querySelectorAll("#homeDemoMcq .demo-opt").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const picked = Number(btn.dataset.demoOpt);
+      const correct = 1; // (2) 30 m/s
+      document.querySelectorAll("#homeDemoMcq .demo-opt").forEach((o) => {
+        const oi = Number(o.dataset.demoOpt);
+        o.classList.remove("is-correct", "is-wrong");
+        if (oi === correct) o.classList.add("is-correct");
+        else if (oi === picked) o.classList.add("is-wrong");
+      });
+      if (demoRes) {
+        const ok = picked === correct;
+        demoRes.className = `demo-mcq-result ${ok ? "ok" : "wrong"}`;
+        demoRes.innerHTML = `<b>${ok ? "Correct (+4 marks)" : "Not quite (−1 mark)"} — Answer is (2) 30 m/s.</b> Using v = u + gt with u = 0, g = 10 m/s², t = 3 s gives v = 0 + 10 × 3 = <b>30 m/s</b>.`;
+      }
+    });
+  });
+  document.querySelectorAll("[data-hero-exam]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const ex = btn.dataset.heroExam;
+      switchView("hub");
+      setTimeout(() => {
+        const exTab = document.querySelector(`#hubExamTabs .tab[data-hexam="${ex}"]`);
+        if (exTab) exTab.click();
+      }, 120);
+    });
+  });
   document.querySelectorAll("#sourceTabs .tab[data-tab]").forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
 
   const dz = $("dropzone"), inp = $("imageInput");
@@ -1396,6 +1524,16 @@ function wireEvents() {
   ["qFilterExam", "qFilterSubject"].forEach((id) => $(id).addEventListener("change", loadPyqQuestions));
   $("qFilterTopic").addEventListener("change", loadPyqQuestions);
   $("qFilterText").addEventListener("input", loadPyqQuestions);
+
+  // Library filter controls
+  document.querySelectorAll("#libraryFilterTabs .tab[data-lf]").forEach((b) => {
+    b.addEventListener("click", () => {
+      _libFilterMode = b.dataset.lf || "all";
+      document.querySelectorAll("#libraryFilterTabs .tab").forEach((x) => x.classList.toggle("active", x === b));
+      renderLibraryGrid();
+    });
+  });
+  if ($("librarySearch")) $("librarySearch").addEventListener("input", renderLibraryGrid);
 
   // Generator controls
   ["genExam", "genSubject"].forEach((id) => $(id).addEventListener("change", () => refreshGenTopics()));
@@ -1451,6 +1589,8 @@ function wireEvents() {
   });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
+      if ($("navResourcesMenu")) $("navResourcesMenu").classList.add("hidden");
+      if ($("btnNavResources")) $("btnNavResources").setAttribute("aria-expanded", "false");
       closeEntryDealModal();
       $("authModal").classList.add("hidden");
       $("demoPayModal").classList.add("hidden");
@@ -1504,6 +1644,7 @@ function wireEvents() {
   await loadCurrentUser();
   await loadPlans();
   await loadStats();
+  if (window.loadPricingRoadmap) window.loadPricingRoadmap();
   await loadTopicsCatalog();
   await loadLibrary();
 })();

@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import threading
 import time
@@ -759,19 +760,28 @@ def _build_all() -> dict[str, Any]:
         )
 
     CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
-    CACHE_PATH.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+    if os.environ.get("VERCEL") != "1":
+        try:
+            CACHE_PATH.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        except OSError:
+            pass
     return data
 
 
 def load_imp_library(force: bool = False) -> dict[str, Any]:
     global _MEM_CACHE
     with _LOCK:
+        if os.environ.get("VERCEL") == "1" and _MEM_CACHE is not None and not force:
+            return _MEM_CACHE
         cur_sig = _dir_signature()
         if not force and _MEM_CACHE is not None and _MEM_CACHE.get("signature") == cur_sig and _MEM_CACHE.get("cache_version") == CACHE_VERSION:
             return _MEM_CACHE
         if not force and CACHE_PATH.exists():
             try:
                 cached = json.loads(CACHE_PATH.read_text(encoding="utf-8"))
+                if os.environ.get("VERCEL") == "1":
+                    _MEM_CACHE = cached
+                    return cached
                 if cached.get("signature") == cur_sig and cached.get("cache_version") == CACHE_VERSION:
                     _MEM_CACHE = cached
                     return cached

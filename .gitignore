@@ -1,0 +1,23 @@
+# Python & caches
+**/__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+
+# Secrets & local env
+.env
+.env.*
+!.env.example
+.vercel/
+
+# Generated runtime artifacts & local writable user DBs
+webapp/outputs/
+webapp/data/app_users.db
+webapp/data/app_users.db-wal
+webapp/data/app_users.db-shm
+webapp/data/pyq_bank.db-wal
+webapp/data/pyq_bank.db-shm
+
+# Note: keep webapp/data/pyq_bank.db (12 MB read-only archive),
+# webapp/data/imp_library_cache.json, imp/, and IIT-JEE-Formula-PCM.pdf tracked for Vercel!

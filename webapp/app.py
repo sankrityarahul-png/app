@@ -13,9 +13,10 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, File, Form, HTTPException, Query, Request, Response, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
+from urllib.parse import quote
 
 from auth_billing import (
     SESSION_COOKIE,
@@ -80,11 +81,23 @@ from study_hub import (
     init_hub_db,
     invalidate_hub_cache,
 )
-from universal_renderer import DG_RATES, synthesize_and_render, synthesize_audio_only
+from audio_tts import DG_RATES, synthesize_audio_only
+from supabase_store import (
+    DEFAULT_OUTPUTS_BUCKET,
+    is_supabase_enabled,
+    sb_delete,
+    sb_insert,
+    sb_select,
+    sb_select_one,
+    sb_storage_delete,
+    sb_storage_download,
+    sb_storage_upload,
+)
 
+IS_VERCEL = os.environ.get("VERCEL") == "1"
 WEBAPP_DIR = Path(__file__).resolve().parent
 STATIC_DIR = WEBAPP_DIR / "static"
-OUTPUTS_DIR = WEBAPP_DIR / "outputs"
+OUTPUTS_DIR = Path("/tmp/sv_outputs") if IS_VERCEL else (WEBAPP_DIR / "outputs")
 OUTPUTS_DIR.mkdir(parents=True, exist_ok=True)
 
 SAFE_ID_RE = re.compile(r"^[a-zA-Z0-9_-]{4,64}$")
@@ -141,6 +154,8 @@ def _safe_pdf_path(rel_path: str) -> Path:
 
 
 def _seed_demo_video() -> None:
+    if IS_VERCEL:
+        return
     demo_dir = OUTPUTS_DIR / "demo_pendulum_30s"
     src_mp4 = ROOT_DIR / "video_demo" / "explainer_30s.mp4"
     src_spec = ROOT_DIR / "video_demo" / "video_spec_30s.json"
@@ -189,6 +204,8 @@ _seed_demo_video()
 
 
 def _cookie_secure() -> bool:
+    if IS_VERCEL:
+        return os.environ.get("COOKIE_SECURE", "1") == "1"
     return os.environ.get("COOKIE_SECURE", "0") == "1"
 
 
@@ -216,7 +233,21 @@ def _require_user(request: Request) -> dict[str, Any]:
 
 
 def _load_all_meta() -> list[dict[str, Any]]:
+    if is_supabase_enabled():
+        rows = sb_select("sv_videos", columns="meta_json,has_audio,has_video", order="created_at.desc", limit=60)
+        items = []
+        for r in rows:
+            try:
+                m = json.loads(r.get("meta_json") or "{}")
+                m["has_audio"] = bool(r.get("has_audio"))
+                m["has_video"] = bool(r.get("has_video"))
+                items.append(m)
+            except Exception:
+                continue
+        return items
     items = []
+    if not OUTPUTS_DIR.exists():
+        return items
     for d in sorted(OUTPUTS_DIR.iterdir(), key=lambda p: p.stat().st_mtime, reverse=True):
         if not d.is_dir():
             continue
@@ -814,13 +845,15 @@ def get_stats():
 @app.get("/api/papers/summary")
 def api_papers_summary():
     summary = get_archive_summary()
-    if summary["total_unique_papers"] == 0:
+    if summary["total_unique_papers"] == 0 and not IS_VERCEL:
         summary = sync_papers_inventory(force=False)
     return summary
 
 
 @app.post("/api/papers/sync")
 def api_papers_sync():
+    if IS_VERCEL:
+        raise HTTPException(status_code=501, detail="Folder rescanning runs locally — Vercel serves the pre-indexed archive.")
     return sync_papers_inventory(force=True)
 
 
@@ -831,14 +864,21 @@ def api_list_papers(
     search: str = Query(""),
     include_duplicates: bool = Query(False),
 ):
-    if get_archive_summary()["total_unique_papers"] == 0:
+    if get_archive_summary()["total_unique_papers"] == 0 and not IS_VERCEL:
         sync_papers_inventory(force=False)
     return list_papers_db(exam=exam, year=year, search=search, include_duplicates=include_duplicates)
 
 
 @app.get("/api/papers/pdf")
 def api_view_pdf(rel_path: str = Query(...), download: bool = Query(False)):
-    target = _safe_pdf_path(rel_path)
+    # Local formula book, imp/ guides, or local exam PDFs
+    try:
+        target = _safe_pdf_path(rel_path)
+    except HTTPException:
+        pdf_base = (os.environ.get("PDF_BASE_URL") or "").strip().rstrip("/")
+        if pdf_base and rel_path and ".." not in rel_path and not rel_path.startswith(("/", "\\")) and rel_path.lower().endswith(".pdf"):
+            return RedirectResponse(f"{pdf_base}/{quote(rel_path.lstrip('/'), safe='/')}", status_code=307)
+        raise
     if download:
         return FileResponse(str(target), media_type="application/pdf", filename=target.name)
     return FileResponse(
@@ -850,6 +890,8 @@ def api_view_pdf(rel_path: str = Query(...), download: bool = Query(False)):
 
 @app.post("/api/papers/{paper_id}/index")
 def api_index_single_paper(paper_id: int):
+    if IS_VERCEL:
+        raise HTTPException(status_code=501, detail="Indexing new PDFs runs locally — Vercel serves the pre-indexed archive.")
     try:
         res = index_paper(paper_id)
         invalidate_mock_cache()
@@ -885,6 +927,8 @@ def _batch_index_worker(exam: str, limit: int) -> None:
 
 @app.post("/api/papers/index-batch")
 def api_index_batch(payload: BatchIndexPayload):
+    if IS_VERCEL:
+        raise HTTPException(status_code=501, detail="Batch PDF indexing runs locally.")
     with _INDEX_LOCK:
         if _INDEX_STATE["running"]:
             return {"started": False, "state": dict(_INDEX_STATE)}
@@ -1033,6 +1077,26 @@ async def api_generate_spec(
     if img_bytes:
         ext = ".jpg" if "jpeg" in img_mime else ".png"
         (job_dir / f"source{ext}").write_bytes(img_bytes)
+    if is_supabase_enabled():
+        sb_insert(
+            "sv_videos",
+            {
+                "job_id": job_id,
+                "user_id": user["id"],
+                "title": meta["title"],
+                "topic": meta["topic"],
+                "mode": "question",
+                "status": "spec_ready",
+                "source": meta["source"],
+                "has_audio": False,
+                "has_video": False,
+                "spec_json": json.dumps(spec, ensure_ascii=False),
+                "meta_json": json.dumps(meta, ensure_ascii=False),
+                "created_at": meta["created_at"],
+            },
+            upsert=True,
+            on_conflict="job_id",
+        )
 
     return {"job_id": job_id, "spec": spec, "openai_usage": usage, "user": updated_user}
 
@@ -1078,6 +1142,26 @@ def api_generate_concept(payload: GenerateConceptPayload, request: Request):
     }
     (job_dir / "spec.json").write_text(json.dumps(spec, indent=2, ensure_ascii=False), encoding="utf-8")
     (job_dir / "meta.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False), encoding="utf-8")
+    if is_supabase_enabled():
+        sb_insert(
+            "sv_videos",
+            {
+                "job_id": job_id,
+                "user_id": user["id"],
+                "title": meta["title"],
+                "topic": meta["topic"],
+                "mode": "concept",
+                "status": "spec_ready",
+                "source": "concept",
+                "has_audio": False,
+                "has_video": False,
+                "spec_json": json.dumps(spec, ensure_ascii=False),
+                "meta_json": json.dumps(meta, ensure_ascii=False),
+                "created_at": meta["created_at"],
+            },
+            upsert=True,
+            on_conflict="job_id",
+        )
     return {"job_id": job_id, "spec": spec, "openai_usage": usage, "user": updated_user}
 
 
@@ -1090,6 +1174,7 @@ def _render_worker(job_id: str, spec: dict[str, Any], use_tts: bool, voice_model
             _JOBS[job_id] = {"status": "rendering", "message": msg, "progress": round(frac, 3)}
 
     try:
+        from universal_renderer import synthesize_and_render
         progress("Starting video pipeline...", 0.1)
         result = synthesize_and_render(
             spec,
@@ -1117,8 +1202,16 @@ def _render_worker(job_id: str, spec: dict[str, Any], use_tts: bool, voice_model
 def api_synthesize_audio(payload: RenderPayload):
     """Fast audio-only endpoint for instant 60fps HTML5 Canvas playback (zero MP4 server rendering!)."""
     job_dir = _validate_job_id(payload.job_id)
+    prev_meta: dict[str, Any] | None = None
     if not job_dir.exists():
-        raise HTTPException(status_code=404, detail="Job not found.")
+        if is_supabase_enabled():
+            vrow = sb_select_one("sv_videos", {"job_id": f"eq.{payload.job_id}"})
+            if not vrow:
+                raise HTTPException(status_code=404, detail="Job not found.")
+            prev_meta = json.loads(vrow.get("meta_json") or "{}")
+            job_dir.mkdir(parents=True, exist_ok=True)
+        else:
+            raise HTTPException(status_code=404, detail="Job not found.")
     scenes = payload.spec.get("scenes") if isinstance(payload.spec, dict) else None
     if not isinstance(scenes, list) or len(scenes) == 0:
         raise HTTPException(status_code=400, detail="This script has no scenes yet — please try again.")
@@ -1133,7 +1226,7 @@ def api_synthesize_audio(payload: RenderPayload):
     except Exception as ex:
         raise HTTPException(status_code=500, detail=f"Audio generation failed: {ex}")
     meta_path = job_dir / "meta.json"
-    meta = json.loads(meta_path.read_text(encoding="utf-8")) if meta_path.exists() else {"job_id": payload.job_id}
+    meta = prev_meta if prev_meta is not None else (json.loads(meta_path.read_text(encoding="utf-8")) if meta_path.exists() else {"job_id": payload.job_id})
     meta["title"] = payload.spec.get("title", meta.get("title", "Explainer"))
     meta["topic"] = payload.spec.get("topic", meta.get("topic", ""))
     meta["status"] = "done"
@@ -1141,6 +1234,32 @@ def api_synthesize_audio(payload: RenderPayload):
     meta["has_audio"] = result["has_audio"]
     meta["has_video"] = (job_dir / "video.mp4").exists()
     meta_path.write_text(json.dumps(meta, indent=2, ensure_ascii=False), encoding="utf-8")
+
+    audio_storage_path = ""
+    if is_supabase_enabled():
+        ap = job_dir / "audio" / "full.wav"
+        if ap.exists():
+            audio_storage_path = f"{payload.job_id}/full.wav"
+            sb_storage_upload(DEFAULT_OUTPUTS_BUCKET, audio_storage_path, ap.read_bytes(), "audio/wav", upsert=True)
+        sb_insert(
+            "sv_videos",
+            {
+                "job_id": payload.job_id,
+                "title": meta["title"],
+                "topic": meta["topic"],
+                "mode": meta.get("mode", "question"),
+                "status": "done",
+                "source": meta.get("source", "text"),
+                "has_audio": bool(audio_storage_path or meta["has_audio"]),
+                "has_video": False,
+                "audio_path": audio_storage_path,
+                "spec_json": json.dumps(payload.spec, ensure_ascii=False),
+                "meta_json": json.dumps(meta, ensure_ascii=False),
+                "created_at": float(meta.get("created_at") or time.time()),
+            },
+            upsert=True,
+            on_conflict="job_id",
+        )
     return {"job_id": payload.job_id, "spec": payload.spec, "meta": meta}
 
 
@@ -1148,13 +1267,21 @@ def api_synthesize_audio(payload: RenderPayload):
 def api_stream_audio(job_id: str):
     job_dir = _validate_job_id(job_id)
     ap = job_dir / "audio" / "full.wav"
-    if not ap.exists():
-        raise HTTPException(status_code=404, detail="Audio not found.")
-    return FileResponse(str(ap), media_type="audio/wav")
+    if ap.exists():
+        return FileResponse(str(ap), media_type="audio/wav")
+    if is_supabase_enabled():
+        vrow = sb_select_one("sv_videos", {"job_id": f"eq.{job_id}"}, columns="audio_path")
+        spath = (vrow or {}).get("audio_path") or f"{job_id}/full.wav"
+        raw = sb_storage_download(DEFAULT_OUTPUTS_BUCKET, spath)
+        if raw:
+            return Response(content=raw, media_type="audio/wav", headers={"Cache-Control": "private, max-age=3600"})
+    raise HTTPException(status_code=404, detail="Audio not found.")
 
 
 @app.post("/api/render")
 def api_render(payload: RenderPayload):
+    if IS_VERCEL:
+        raise HTTPException(status_code=501, detail="Server-side MP4 rendering is unavailable on Vercel serverless. Use the instant live player instead.")
     job_dir = _validate_job_id(payload.job_id)
     if not job_dir.exists():
         raise HTTPException(status_code=404, detail="Job not found.")
@@ -1195,9 +1322,13 @@ def api_list_videos():
 def api_get_spec(job_id: str):
     job_dir = _validate_job_id(job_id)
     sp = job_dir / "spec.json"
-    if not sp.exists():
-        raise HTTPException(status_code=404, detail="Spec not found.")
-    return json.loads(sp.read_text(encoding="utf-8"))
+    if sp.exists():
+        return json.loads(sp.read_text(encoding="utf-8"))
+    if is_supabase_enabled():
+        vrow = sb_select_one("sv_videos", {"job_id": f"eq.{job_id}"}, columns="spec_json")
+        if vrow and vrow.get("spec_json"):
+            return json.loads(vrow["spec_json"])
+    raise HTTPException(status_code=404, detail="Spec not found.")
 
 
 @app.get("/api/videos/{job_id}/stream")
@@ -1223,6 +1354,15 @@ def api_delete_video(job_id: str):
     job_dir = _validate_job_id(job_id)
     if job_dir.exists():
         shutil.rmtree(job_dir)
+    if is_supabase_enabled():
+        vrow = sb_select_one("sv_videos", {"job_id": f"eq.{job_id}"}, columns="audio_path")
+        spath = (vrow or {}).get("audio_path")
+        if spath:
+            try:
+                sb_storage_delete(DEFAULT_OUTPUTS_BUCKET, [spath])
+            except Exception:
+                pass
+        sb_delete("sv_videos", {"job_id": f"eq.{job_id}"})
     with _JOBS_LOCK:
         _JOBS.pop(job_id, None)
     return {"deleted": True}

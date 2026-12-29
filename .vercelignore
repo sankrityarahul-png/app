@@ -1,0 +1,30 @@
+# Large local exam PDFs (serve via external PDF_BASE_URL storage on Vercel)
+Jee/
+Neet/
+Neet'/
+Ap eamcet/
+ts eamcet/
+video_demo/
+
+# Local generated outputs and writable user SQLite DB (migrated to Supabase)
+webapp/outputs/
+webapp/data/app_users.db
+webapp/data/app_users.db-wal
+webapp/data/app_users.db-shm
+webapp/data/pyq_bank.db-wal
+webapp/data/pyq_bank.db-shm
+
+# Heavy legacy MP4 renderer modules (not needed on Vercel)
+webapp/universal_renderer.py
+webapp/optics_anim.py
+webapp/optics_reallife_anim.py
+webapp/reallife_anim.py
+webapp/visual_scene_engine.py
+webapp/bulk_index_all.py
+
+# Caches & secrets
+**/__pycache__/
+*.pyc
+.env
+.env.*
+.vercel/

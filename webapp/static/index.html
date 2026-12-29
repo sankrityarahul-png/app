@@ -4,92 +4,437 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>StudyVideo Studio — Official JEE, NEET &amp; EAMCET PYQs + Step-by-Step Visual Solver</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23148a1f'/%3E%3Ctext x='50%25' y='56%25' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='800' font-size='28' fill='%23ffffff'%3ES..%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=20261226_24" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261229_06" />
   <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
   <header class="topbar">
-    <div class="brand">
-      <div class="logo-dot" aria-hidden="true">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-          <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5V5.5Z" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>
-          <path d="M8 7h8M8 11h6" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
-          <circle cx="17.5" cy="17.5" r="4.5" fill="#d97706" stroke="#fff" stroke-width="1.5"/>
-          <path d="M16.2 15.8v3.4l3-1.7-3-1.7Z" fill="#fff"/>
-        </svg>
+    <div class="topbar-inner">
+      <div class="topbar-left">
+        <button type="button" class="ed-logo" id="btnBrandHome" aria-label="StudyVideo Home">
+          <span class="ed-logo-face">STUDY..</span>
+        </button>
+        <form class="top-search" id="topSearchForm" role="search">
+          <i data-ico="search"></i>
+          <input type="text" id="topGlobalSearch" placeholder="Search PYQs, concepts..." aria-label="Search PYQs, chapters, or concepts" />
+        </form>
       </div>
-      <div>
-        <div class="brand-title-row">
-          <h1>StudyVideo Studio</h1>
-          <span class="brand-verified">VERIFIED EXAM ARCHIVE</span>
-        </div>
-        <p class="subtitle">Official JEE Main · NEET UG · AP &amp; TS EAMCET Papers &amp; Step-by-Step Equation Solver</p>
-      </div>
-    </div>
 
-    <div class="kpis">
-      <div class="kpi-pill">
-        <span class="kpi-label">PREVIOUS PAPERS</span>
-        <strong id="kpiPapers">0</strong>
-      </div>
-      <div class="kpi-pill">
-        <span class="kpi-label">QUESTIONS</span>
-        <strong id="kpiQs">0</strong>
-      </div>
-      <div class="kpi-pill">
-        <span class="kpi-label">MY VIDEOS</span>
-        <strong id="kpiVideos">0</strong>
-      </div>
-      <button type="button" class="btn btn-deal btn-sm" id="btnOpenDeals"><i data-ico="tag"></i> Deals &amp; Offers</button>
-      <div class="auth-bar" id="authGuestBar">
-        <button type="button" class="btn btn-ghost btn-sm" id="btnOpenLogin">Sign In</button>
-        <button type="button" class="btn btn-primary btn-sm" id="btnOpenSignup">Sign Up</button>
-      </div>
-      <div class="auth-bar hidden" id="authUserBar">
-        <div class="user-chip" id="userChip">
-          <span class="user-avatar" id="userAvatar">S</span>
-          <div class="user-meta">
-            <strong id="userName">Student</strong>
-            <span id="userPlanTag">FREE • 0/15 videos</span>
+      <nav class="main-nav ed-nav" aria-label="Main sections">
+        <button type="button" class="nav-btn active" data-view="home">Home</button>
+        <button type="button" class="nav-btn" data-view="studio">Studio</button>
+        <div class="nav-dd" id="navResourcesDd">
+          <button type="button" class="nav-btn nav-dd-trigger" id="btnNavResources" aria-expanded="false" aria-haspopup="true">
+            Resources <i data-ico="chevronDown"></i>
+          </button>
+          <div class="nav-dd-menu hidden" id="navResourcesMenu" role="menu">
+            <button type="button" class="nav-dd-item" data-view="hub" role="menuitem"><i data-ico="target"></i><span><b>Exam Roadmap</b><small>Weightage, recaps &amp; repeated PYQs</small></span></button>
+            <button type="button" class="nav-dd-item" data-view="imp" role="menuitem"><i data-ico="book"></i><span><b>Guides &amp; Syllabus</b><small>Official NMC syllabus &amp; 9 blueprint PDFs</small></span></button>
+            <button type="button" class="nav-dd-item" data-view="pyq" role="menuitem"><i data-ico="layers"></i><span><b>Previous Papers (PYQ)</b><small>330+ JEE, NEET &amp; EAMCET papers</small></span></button>
+            <button type="button" class="nav-dd-item" data-view="qgen" role="menuitem"><i data-ico="edit"></i><span><b>Practice Builder</b><small>Generate fresh chapter MCQs</small></span></button>
+            <button type="button" class="nav-dd-item" data-view="library" role="menuitem"><i data-ico="film"></i><span><b>Saved Library</b><small>Replay your generated explainers</small></span></button>
           </div>
         </div>
-        <button type="button" class="btn btn-ghost btn-sm" id="btnLogout">Logout</button>
+        <button type="button" class="nav-btn" data-view="mock">Mock Tests</button>
+        <button type="button" class="nav-btn" data-view="pricing">Pricing</button>
+      </nav>
+
+      <div class="topbar-right">
+        <div class="auth-bar" id="authGuestBar">
+          <button type="button" class="btn-link-subtle" id="btnOpenLogin">Sign In</button>
+          <button type="button" class="btn-black-pill" id="btnOpenSignup">Sign Up</button>
+        </div>
+        <div class="auth-bar hidden" id="authUserBar">
+          <div class="user-chip" id="userChip">
+            <span class="user-avatar" id="userAvatar">S</span>
+            <div class="user-meta">
+              <strong id="userName">Student</strong>
+              <span id="userPlanTag">FREE • 0/10 explainers</span>
+            </div>
+          </div>
+          <button type="button" class="btn-link-subtle" id="btnLogout">Logout</button>
+        </div>
       </div>
     </div>
   </header>
 
-  <nav class="main-nav" aria-label="Main sections">
-    <button class="nav-btn active" data-view="studio"><i data-ico="video"></i> Studio</button>
-    <button class="nav-btn" data-view="hub"><i data-ico="target"></i> Roadmap</button>
-    <button class="nav-btn" data-view="imp"><i data-ico="book"></i> Guides</button>
-    <button class="nav-btn" data-view="mock"><i data-ico="clipboard"></i> Mock Tests</button>
-    <button class="nav-btn" data-view="pyq"><i data-ico="layers"></i> PYQ Papers</button>
-    <button class="nav-btn" data-view="qgen"><i data-ico="edit"></i> Practice</button>
-    <button class="nav-btn" data-view="library"><i data-ico="film"></i> Library</button>
-    <button class="nav-btn" data-view="pricing"><i data-ico="tag"></i> Pricing</button>
-  </nav>
-
   <main class="container">
+    <!-- ==================== VIEW 0: EDITORIAL HOME ==================== -->
+    <section class="view active" id="view-home">
+      <div class="hero-stage">
+        <div class="hero-left">
+          <h1 class="hero-serif-title">We Help Students<br />Crack Top Entrance<br />Exams Clearly</h1>
+          <p class="hero-desc">
+            Official JEE Main, NEET UG, and AP &amp; TS EAMCET papers with step-by-step equation explainers, chapter weightage blueprints, and timed CBT mock tests.
+          </p>
+          <div class="hero-cta-row">
+            <button type="button" class="btn-hero-green" id="btnHeroStart">Get Started</button>
+            <button type="button" class="btn-hero-ghost" id="btnHeroMock">Try 30-Q Mock <i data-ico="arrowRight"></i></button>
+          </div>
+        </div>
+
+        <div class="hero-right" aria-label="StudyVideo Studio preview">
+          <!-- Floating angled exam badges (replaces social icons with our real exams) -->
+          <div class="hero-exam-cluster">
+            <button type="button" class="hexam-tile t1" data-hero-exam="JEE" title="Explore JEE Main">
+              <span class="hx-dot blue">J</span>
+              <strong>JEE</strong>
+            </button>
+            <button type="button" class="hexam-tile t2" data-hero-exam="NEET" title="Explore NEET UG">
+              <span class="hx-dot emerald">N</span>
+              <strong>NEET</strong>
+            </button>
+            <button type="button" class="hexam-tile t3" data-hero-exam="AP EAMCET" title="Explore AP EAMCET">
+              <span class="hx-dot amber">A</span>
+              <strong>AP</strong>
+            </button>
+            <button type="button" class="hexam-tile t4" data-hero-exam="TS EAMCET" title="Explore TS EAMCET">
+              <span class="hx-dot rose">T</span>
+              <strong>TS</strong>
+            </button>
+          </div>
+
+          <!-- Hero student cutout portrait over crisp green circle -->
+          <div class="hero-portrait-wrap">
+            <img src="/static/hero_student.webp" alt="Smiling Indian student holding study books" class="hero-portrait-img" />
+          </div>
+
+          <!-- Floating mini subject weightage bar chart card (mirrors reference 2021 card) -->
+          <button type="button" class="hero-chart-card" id="btnHeroChart" title="Open chapter weightage &amp; blueprint guides">
+            <span class="hcc-star"><i data-ico="star"></i></span>
+            <div class="hcc-year">2026</div>
+            <div class="hcc-bars" aria-hidden="true">
+              <span class="b1" style="height:68%"></span>
+              <span class="b2" style="height:82%"></span>
+              <span class="b3" style="height:92%"></span>
+              <span class="b4" style="height:58%"></span>
+              <span class="b5" style="height:76%"></span>
+            </div>
+            <div class="hcc-labels">
+              <span>Phy</span><span>Chm</span><span>Mat</span><span>Bot</span><span>Zoo</span>
+            </div>
+          </button>
+
+          <!-- Floating verified brand & live archive pill (mirrors reference Lattice pill) -->
+          <div class="hero-brand-pill">
+            <span class="hbp-mark" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                <path d="M3 16 8.5 7 13 14.5 17 8l4 8" stroke="#148a1f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="17" cy="8" r="2.2" fill="#f59e0b"/>
+              </svg>
+            </span>
+            <strong>StudyVideo</strong>
+            <span class="hbp-sep"></span>
+            <span class="hbp-sub"><b id="homeHeroQs">37,457</b> PYQs</span>
+          </div>
+
+          <!-- Floating reminder card (mirrors reference bottom-right Reminder card) -->
+          <div class="hero-reminder-card" id="heroReminderCard">
+            <span class="hrc-bell"><i data-ico="bell"></i></span>
+            <div class="hrc-title">Daily Mock</div>
+            <div class="hrc-sub">30-Q CBT practice ready</div>
+            <div class="hrc-btns">
+              <button type="button" class="hrc-btn-alt" id="btnHeroRemindPyq">PYQs</button>
+              <button type="button" class="hrc-btn-go" id="btnHeroRemindGo">Start</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOTTOM HERO ROW: PASTEL ARCHIVE STATS CARD + OUR FEATURES (EXACT REFERENCE COMPOSITION) -->
+      <div class="home-bottom-strip">
+        <div class="mint-stat-card">
+          <h2 class="msc-title">Archive</h2>
+          <div class="msc-avatars" aria-hidden="true">
+            <span class="ma m1">JEE</span>
+            <span class="ma m2">NT</span>
+            <span class="ma m3">AP</span>
+            <span class="ma m4">TS</span>
+          </div>
+          <div class="msc-foot">
+            <span class="msc-count"><strong id="kpiPapers">0</strong> Papers • <strong id="kpiQs">0</strong> Qs</span>
+            <span class="msc-verified"><i data-ico="star"></i> Verified</span>
+          </div>
+        </div>
+
+        <div class="features-area">
+          <h2 class="features-serif-heading">Our Features</h2>
+          <div class="features-cards-row">
+            <div class="feat-tile">
+              <div class="feat-ico-box"><i data-ico="bulb"></i></div>
+              <div class="feat-body">
+                <h3>Step-by-Step Explainers</h3>
+                <p>Upload any question photo or ask a concept for voiced equation walkthroughs.</p>
+                <button type="button" class="feat-link" data-quick-view="studio">Open Studio</button>
+              </div>
+            </div>
+            <div class="feat-tile">
+              <div class="feat-ico-box"><i data-ico="layers"></i></div>
+              <div class="feat-body">
+                <h3>Official PYQ Papers</h3>
+                <p>Search JEE Main, NEET &amp; EAMCET shifts with verified keys &amp; syllabus tags.</p>
+                <button type="button" class="feat-link" data-quick-view="pyq">Browse Papers</button>
+              </div>
+            </div>
+            <div class="feat-tile">
+              <div class="feat-ico-box"><i data-ico="clipboard"></i></div>
+              <div class="feat-body">
+                <h3>Mock Tests &amp; Guides</h3>
+                <p>30-Q and full CBT mocks paired with chapter weightage &amp; NMC syllabus.</p>
+                <button type="button" class="feat-link" data-quick-view="mock">Start Mock</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECTION 2: HOW IT WORKS + INTERACTIVE MINI DEMO -->
+      <section class="home-section" id="homeDemoSection">
+        <div class="home-sec-head">
+          <span class="home-eyebrow">SEE WHAT YOU GET</span>
+          <h2 class="home-serif-h2">How StudyVideo Studio Works</h2>
+          <p class="home-sec-sub">Try a quick live preview below — see the exact step-by-step solutions, simple concept notes, and exam-style mock questions included in your account.</p>
+        </div>
+
+        <div class="how-steps-row">
+          <div class="how-step">
+            <span class="hs-num">01</span>
+            <div>
+              <strong>Upload a Question or Pick a Chapter</strong>
+              <p>Snap a photo, paste a PYQ from 330+ official papers, or type any concept name in one box.</p>
+            </div>
+          </div>
+          <div class="how-step">
+            <span class="hs-num">02</span>
+            <div>
+              <strong>Understand Every Step Simply</strong>
+              <p>Read clear given values, boxed formulas, substitution reasons, and calm voice narration on one page.</p>
+            </div>
+          </div>
+          <div class="how-step">
+            <span class="hs-num">03</span>
+            <div>
+              <strong>Practice &amp; Track Weak Chapters</strong>
+              <p>Take 30-Q or full-length CBT mocks, review official keys, and revise priority weightage chapters.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="demo-shell">
+          <div class="demo-tabs" id="homeDemoTabs" role="tablist" aria-label="Interactive product preview">
+            <button type="button" class="demo-tab active" data-demo="solver" role="tab" aria-selected="true"><i data-ico="edit"></i> Question Solver Demo</button>
+            <button type="button" class="demo-tab" data-demo="concept" role="tab" aria-selected="false"><i data-ico="bulb"></i> Concept Explainer Demo</button>
+            <button type="button" class="demo-tab" data-demo="mock" role="tab" aria-selected="false"><i data-ico="clipboard"></i> Try 1 Live Mock Question</button>
+          </div>
+
+          <!-- DEMO 1: QUESTION SOLVER -->
+          <div class="demo-pane active" id="demo-pane-solver">
+            <div class="demo-q-header">
+              <div>
+                <span class="demo-tag">PHYSICS • KINEMATICS</span>
+                <h3>A ball is thrown straight upward at 20 m/s (g = 10 m/s²). Find maximum height H and total flight time T.</h3>
+              </div>
+              <button type="button" class="btn-hero-green sm" data-quick-view="studio">Solve Your Own Question</button>
+            </div>
+            <div class="demo-meta-grid">
+              <div class="demo-box">
+                <div class="demo-box-lbl">Given Values &amp; Target</div>
+                <div class="demo-pills">
+                  <span class="dpill">u = 20 m/s</span>
+                  <span class="dpill">g = 10 m/s²</span>
+                  <span class="dpill">v = 0 m/s (at top)</span>
+                  <span class="dpill find">Find: H, T</span>
+                </div>
+              </div>
+              <div class="demo-box formula">
+                <div class="demo-box-lbl">Main Formulas &amp; Terms</div>
+                <div class="demo-eq-lg">v² = u² − 2gH &nbsp;•&nbsp; v = u − gt</div>
+                <div class="demo-terms">u: initial speed • v: final speed • g: gravity pulling down</div>
+              </div>
+            </div>
+            <div class="demo-steps-grid">
+              <div class="demo-step-card">
+                <div class="dsc-top"><b>Step 1:</b> Find height H</div>
+                <div class="dsc-eq">0² = 20² − 2(10)H ⇒ H = 20 m</div>
+                <div class="dsc-why">At the highest point, the ball stops for an instant so v = 0.</div>
+              </div>
+              <div class="demo-step-card">
+                <div class="dsc-top"><b>Step 2:</b> Time going up</div>
+                <div class="dsc-eq">0 = 20 − 10t ⇒ t_up = 2 s</div>
+                <div class="dsc-why">Gravity removes 10 m/s of upward speed every second.</div>
+              </div>
+              <div class="demo-step-card ans">
+                <div class="dsc-top"><b>Step 3:</b> Total flight time</div>
+                <div class="dsc-eq">T = 2 × t_up = 4 s</div>
+                <div class="dsc-why">Time going up equals time coming back down. Final: <b>H = 20 m, T = 4 s</b>.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- DEMO 2: CONCEPT EXPLAINER -->
+          <div class="demo-pane" id="demo-pane-concept">
+            <div class="demo-q-header">
+              <div>
+                <span class="demo-tag">CLASS 10–12 • SIMPLE EVERYDAY ENGLISH</span>
+                <h3>Understanding Ohm’s Law — Structured Text &amp; Voice Notes</h3>
+              </div>
+              <button type="button" class="btn-hero-green sm" id="btnDemoTryConcept">Explain Any Concept</button>
+            </div>
+            <div class="demo-meta-grid">
+              <div class="demo-box">
+                <div class="demo-box-lbl">Core Idea</div>
+                <p class="demo-copy">Stronger electrical push (voltage) sends more current through a wire, while higher resistance slows the current down.</p>
+              </div>
+              <div class="demo-box formula">
+                <div class="demo-box-lbl">Key Formula</div>
+                <div class="demo-eq-lg">V = I × R</div>
+                <div class="demo-terms">V: Voltage (push) • I: Current (flow) • R: Resistance (block)</div>
+              </div>
+            </div>
+            <div class="demo-steps-grid">
+              <div class="demo-step-card">
+                <div class="dsc-top"><b>Part 1:</b> Everyday Example</div>
+                <div class="dsc-why">Think of water in a pipe: battery voltage is the pump push, current is the flowing water, and resistance is a narrow bend slowing it down.</div>
+              </div>
+              <div class="demo-step-card">
+                <div class="dsc-top"><b>Part 2:</b> Quick Calculation</div>
+                <div class="dsc-eq">I = 2 A, R = 5 Ω ⇒ V = 2 × 5 = 10 V</div>
+                <div class="dsc-why">To push 2 amps through a 5-ohm bulb, you need a 10-volt battery.</div>
+              </div>
+              <div class="demo-step-card ans">
+                <div class="dsc-top"><b>Remember:</b> Exam Rule</div>
+                <div class="dsc-why">At constant temperature, doubling voltage doubles current. Keep units in Volts, Amps, and Ohms.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- DEMO 3: INTERACTIVE 1-QUESTION MOCK TEST -->
+          <div class="demo-pane" id="demo-pane-mock">
+            <div class="demo-q-header">
+              <div>
+                <span class="demo-tag">TRY IT LIVE • +4 CORRECT / −1 WRONG</span>
+                <h3>A ball is dropped from rest under gravity (g = 10 m/s²). What is its speed after 3 seconds?</h3>
+              </div>
+              <button type="button" class="btn-hero-green sm" data-quick-view="mock">Start 30-Q Mock Test</button>
+            </div>
+            <div class="demo-mcq-grid" id="homeDemoMcq">
+              <button type="button" class="demo-opt" data-demo-opt="0"><span>(1)</span> 15 m/s</button>
+              <button type="button" class="demo-opt" data-demo-opt="1"><span>(2)</span> 30 m/s</button>
+              <button type="button" class="demo-opt" data-demo-opt="2"><span>(3)</span> 45 m/s</button>
+              <button type="button" class="demo-opt" data-demo-opt="3"><span>(4)</span> 90 m/s</button>
+            </div>
+            <div class="demo-mcq-result hidden" id="homeDemoMcqResult"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 3: COMPLETE EXAM CURRICULUM (MOVED FROM PRICING PAGE) -->
+      <section class="home-section" id="homeCurriculumSection">
+        <div class="home-sec-head">
+          <span class="home-eyebrow">COMPLETE EXAM COVERAGE</span>
+          <h2 class="home-serif-h2">Complete Exam Curriculum Included Across All Plans</h2>
+          <p class="home-sec-sub">Click any exam card or comparison feature below to jump straight into that tool.</p>
+        </div>
+
+        <div class="roadmap-tracks" id="hubTracksGrid"></div>
+
+        <div class="card comparison-card" style="margin-top:20px;">
+          <div class="comparison-head">4. OVERALL COMPARISON</div>
+          <div class="table-wrap" style="max-height:none;border-radius:0 0 12px 12px;border:0;">
+            <table class="papers-table comparison-table">
+              <thead>
+                <tr>
+                  <th>Features</th>
+                  <th>JEE MAINS</th>
+                  <th>NEET</th>
+                  <th>AP &amp; TG EAMCET</th>
+                </tr>
+              </thead>
+              <tbody id="hubComparisonBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- FULL PRICING PLANS SECTION ON HOME -->
+      <section class="home-section" id="homePricingSection">
+        <div class="home-sec-head">
+          <span class="home-eyebrow">TRANSPARENT PRICING</span>
+          <h2 class="home-serif-h2">Simple, Student-Friendly Plans</h2>
+          <p class="home-sec-sub">Start free, or unlock full exam year access with UPI, Cards, Netbanking &amp; Wallets via Razorpay.</p>
+          <div class="cycle-toggle" id="homeCycleToggle">
+            <button type="button" class="cycle-btn active" data-cycle="monthly">Monthly</button>
+            <button type="button" class="cycle-btn" data-cycle="yearly">Exam Year <span class="save-badge">Save 44–50%</span></button>
+          </div>
+        </div>
+        <div class="pricing-grid" id="homePricingGrid"></div>
+        <div class="trust-strip" style="margin-top:16px;">
+          <span><i data-ico="lock"></i> Secured by <b>Razorpay</b></span>
+          <span>•</span>
+          <span><i data-ico="phone"></i> UPI (GPay, PhonePe, Paytm)</span>
+          <span>•</span>
+          <span><i data-ico="card"></i> Debit / Credit Cards</span>
+          <span>•</span>
+          <span><i data-ico="bank"></i> Netbanking &amp; Wallets</span>
+        </div>
+      </section>
+
+      <!-- CALM SECONDARY BAND: QUICK STUDY TOOLS STRIP -->
+      <div class="home-tools-strip">
+        <div class="hsp-head">
+          <h3>Explore All Study Tools</h3>
+          <span class="muted-sm">Everything included in one calm workspace</span>
+        </div>
+        <div class="qa-grid compact-4">
+          <button type="button" class="qa-card" data-quick-view="hub">
+            <span class="qa-ico"><i data-ico="target"></i></span>
+            <div><strong>Exam Roadmap</strong><span>Priority chapters, recaps &amp; repeated PYQs</span></div>
+          </button>
+          <button type="button" class="qa-card" data-quick-view="imp">
+            <span class="qa-ico"><i data-ico="book"></i></span>
+            <div><strong>Guides &amp; Syllabus</strong><span>9 blueprint PDFs, trends &amp; 211+ links</span></div>
+          </button>
+          <button type="button" class="qa-card" data-quick-view="qgen">
+            <span class="qa-ico"><i data-ico="edit"></i></span>
+            <div><strong>Practice Builder</strong><span>Generate fresh exam-level MCQs</span></div>
+          </button>
+          <button type="button" class="qa-card" data-quick-view="library">
+            <span class="qa-ico"><i data-ico="film"></i></span>
+            <div><strong>Saved Library</strong><span>Replay your <span id="kpiVideos">0</span> saved explainers</span></div>
+          </button>
+        </div>
+      </div>
+    </section>
+
     <!-- ==================== VIEW 1: VIDEO STUDIO ==================== -->
-    <section class="view active" id="view-studio">
+    <section class="view" id="view-studio">
+      <div class="page-head-box">
+        <div>
+          <span class="phb-kicker">STUDIO</span>
+          <h1>Step-by-Step Explainer Studio</h1>
+          <p>Upload a question photo, paste a PYQ, or type any concept name to get clear notes and calm voice narration.</p>
+        </div>
+        <div class="phb-links">
+          <button type="button" class="btn btn-ghost btn-sm" data-quick-view="pyq">Browse PYQs</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-quick-view="library">Saved Library</button>
+        </div>
+      </div>
       <!-- CALM 1-LINE GUEST BAR (Zero clutter, hides after login) -->
-      <div class="guest-quick-bar" id="guestQuickBar">
+      <div class="guest-quick-bar calm-bar" id="guestQuickBar">
         <div class="gqb-text">
-          <strong>Welcome to StudyVideo Studio</strong>
-          <span>Sign in with Google or email to save your progress, mock scores &amp; explainers.</span>
+          <strong>Save your progress &amp; explainers</strong>
+          <span>Sign in anytime to keep your generated notes and mock scores.</span>
         </div>
         <div class="gqb-actions">
           <div id="guestGoogleHost" class="gsi-slot hidden"></div>
-          <button type="button" class="btn-google btn-sm" id="btnGuestGoogleFallback">
-            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8Z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.2 0-5.9-2.1-6.8-5H1.2v3.1A12 12 0 0 0 12 24Z"/><path fill="#FBBC05" d="M5.2 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.2a12 12 0 0 0 0 10.8l4-3.1Z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A11.9 11.9 0 0 0 12 0 12 12 0 0 0 1.2 6.6l4 3.1c.9-2.9 3.6-4.9 6.8-4.9Z"/></svg>
-            Continue with Google
-          </button>
-          <button type="button" class="btn btn-primary btn-sm" id="btnGuestOpenAuth">Sign In / Sign Up</button>
-          <button type="button" class="btn btn-ghost btn-sm" id="btnGuestViewPlans">View Plans</button>
+          <button type="button" class="btn btn-ghost btn-sm hidden" id="btnGuestGoogleFallback">Google</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btnGuestOpenAuth">Sign In</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btnGuestViewPlans">Plans</button>
         </div>
       </div>
       <div class="studio-grid">
@@ -238,10 +583,15 @@
       <!-- CLEAN QUICK-ACCESS DIRECTORY -->
       <div class="qa-section" aria-label="Quick access to sections">
         <div class="qa-head">
-          <h3>Quick Access</h3>
-          <span class="muted-sm">Jump straight to any section of StudyVideo Studio</span>
+          <h3>Continue Studying</h3>
+          <div class="qa-inline-links">
+            <button type="button" class="feat-link" data-quick-view="qgen">Practice Builder</button>
+            <button type="button" class="feat-link" data-quick-view="library">Saved Library</button>
+            <button type="button" class="feat-link" data-quick-view="pricing">Pricing</button>
+            <button type="button" class="feat-link hidden" id="btnQuickDeals">Deals</button>
+          </div>
         </div>
-        <div class="qa-grid">
+        <div class="qa-grid compact-4">
           <button type="button" class="qa-card" data-quick-view="hub">
             <span class="qa-ico"><i data-ico="target"></i></span>
             <div><strong>Exam Roadmap</strong><span>Chapter weightage, recaps &amp; repeated PYQs</span></div>
@@ -258,49 +608,48 @@
             <span class="qa-ico"><i data-ico="layers"></i></span>
             <div><strong>PYQ Papers</strong><span>330+ JEE, NEET &amp; EAMCET papers</span></div>
           </button>
-          <button type="button" class="qa-card" data-quick-view="qgen">
-            <span class="qa-ico"><i data-ico="edit"></i></span>
-            <div><strong>Practice Builder</strong><span>Generate fresh chapter-level MCQs</span></div>
-          </button>
-          <button type="button" class="qa-card" data-quick-view="library">
-            <span class="qa-ico"><i data-ico="film"></i></span>
-            <div><strong>Saved Library</strong><span>Replay all generated explainers</span></div>
-          </button>
-          <button type="button" class="qa-card" data-quick-view="pricing">
-            <span class="qa-ico"><i data-ico="tag"></i></span>
-            <div><strong>Pricing &amp; Plans</strong><span>Exam Year passes — up to 50% off</span></div>
-          </button>
-          <button type="button" class="qa-card" id="btnQuickDeals">
-            <span class="qa-ico"><i data-ico="award"></i></span>
-            <div><strong>Seasonal Deals</strong><span>Compare Starter, Pro &amp; Max savings</span></div>
-          </button>
         </div>
       </div>
     </section>
 
     <!-- ==================== VIEW 1A: EXAM ROADMAP & CHAPTER STUDY HUB ==================== -->
     <section class="view" id="view-hub">
-      <!-- INTERACTIVE CHAPTER & EXAM WORKBENCH -->
-      <div class="card" id="hubWorkbench">
-        <div class="card-head">
-          <div>
-            <h2><span class="step-num"><i data-ico="compass"></i></span> Interactive Preparation Workbench</h2>
-            <div class="muted-sm">Choose your exam, 1st/2nd year, subject &amp; chapter to explore formulas, one-shot recaps, repeated PYQs &amp; mocks.</div>
-          </div>
-          <div class="tabs" id="hubExamTabs">
-            <button type="button" class="tab active" data-hexam="JEE">JEE Mains (MPC)</button>
-            <button type="button" class="tab" data-hexam="NEET">NEET (BiPC)</button>
-            <button type="button" class="tab" data-hexam="AP EAMCET">AP EAMCET (MPC)</button>
-            <button type="button" class="tab" data-hexam="TS EAMCET">TS EAMCET (MPC)</button>
-          </div>
+      <div class="page-head-box">
+        <div>
+          <span class="phb-kicker">RESOURCES • ROADMAP</span>
+          <h1>Exam Roadmap</h1>
+          <p>Pick your exam, subject, and chapter — concepts, formulas, repeated PYQs, and mocks organized in one clean box.</p>
         </div>
-
-        <div class="hub-filters">
-          <div class="cbt-subject-bar" id="hubSubjectTabs" style="margin:0;"></div>
-          <div class="tabs" id="hubYearTabs">
-            <button type="button" class="tab active" data-hyr="ALL">All Years</button>
-            <button type="button" class="tab" data-hyr="1st Year">1st Year (Class 11)</button>
-            <button type="button" class="tab" data-hyr="2nd Year">2nd Year (Class 12)</button>
+        <div class="phb-links">
+          <button type="button" class="btn btn-ghost btn-sm" data-quick-view="imp">Guides &amp; Syllabus</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-quick-view="mock">Mock Tests</button>
+        </div>
+      </div>
+      <!-- INTERACTIVE CHAPTER & EXAM WORKBENCH -->
+      <div class="card custom-shell-card" id="hubWorkbench">
+        <div class="hub-control-box">
+          <div class="hcb-group">
+            <span class="hcb-label">Exam</span>
+            <div class="tabs" id="hubExamTabs">
+              <button type="button" class="tab active" data-hexam="JEE">JEE Mains</button>
+              <button type="button" class="tab" data-hexam="NEET">NEET</button>
+              <button type="button" class="tab" data-hexam="AP EAMCET">AP EAMCET</button>
+              <button type="button" class="tab" data-hexam="TS EAMCET">TS EAMCET</button>
+            </div>
+          </div>
+          <div class="hcb-divider"></div>
+          <div class="hcb-group">
+            <span class="hcb-label">Subject</span>
+            <div class="cbt-subject-bar" id="hubSubjectTabs" style="margin:0;"></div>
+          </div>
+          <div class="hcb-divider"></div>
+          <div class="hcb-group">
+            <span class="hcb-label">Year</span>
+            <div class="tabs" id="hubYearTabs">
+              <button type="button" class="tab active" data-hyr="ALL">All</button>
+              <button type="button" class="tab" data-hyr="1st Year">1st Yr</button>
+              <button type="button" class="tab" data-hyr="2nd Year">2nd Yr</button>
+            </div>
           </div>
         </div>
 
@@ -311,12 +660,12 @@
             <div class="hub-chap-banner" id="hubChapBanner"></div>
 
             <div class="hub-subtabs" id="hubDetailTabs">
-              <button type="button" class="nav-btn active" data-htab="concepts"><i data-ico="bulb"></i> Concepts &amp; Examiner</button>
-              <button type="button" class="nav-btn" data-htab="practice"><i data-ico="scale"></i> Formulas &amp; Practice</button>
+              <button type="button" class="nav-btn active" data-htab="concepts"><i data-ico="bulb"></i> Concepts</button>
+              <button type="button" class="nav-btn" data-htab="practice"><i data-ico="scale"></i> Formulas</button>
               <button type="button" class="nav-btn" data-htab="repeated"><i data-ico="repeat"></i> Repeated PYQs</button>
-              <button type="button" class="nav-btn" data-htab="pyqs"><i data-ico="layers"></i> All Chapter PYQs</button>
-              <button type="button" class="nav-btn" data-htab="revision"><i data-ico="book"></i> Synopsis &amp; Flashcards</button>
-              <button type="button" class="nav-btn" data-htab="mocks"><i data-ico="clipboard"></i> Mock Series</button>
+              <button type="button" class="nav-btn" data-htab="pyqs"><i data-ico="layers"></i> All PYQs</button>
+              <button type="button" class="nav-btn" data-htab="revision"><i data-ico="book"></i> Flashcards</button>
+              <button type="button" class="nav-btn" data-htab="mocks"><i data-ico="clipboard"></i> Mocks</button>
             </div>
 
             <div id="hubKitPrompt" class="hub-kit-prompt hidden">
@@ -336,22 +685,22 @@
 
     <!-- ==================== VIEW 1A-2: EXAM GUIDES, WEIGHTAGE, SYLLABUS & TRENDS (imp/) ==================== -->
     <section class="view" id="view-imp">
-      <div class="card">
-        <div class="card-head">
-          <div>
-            <h2><span class="step-num"><i data-ico="book"></i></span> Important Exam Guides, Weightage &amp; Official Syllabus</h2>
-            <div class="muted-sm">All 9 unique blueprint PDFs (deduplicated from 10 files) parsed live into searchable tables, trend charts, official units &amp; clickable PYQ links.</div>
-          </div>
-          <div class="imp-kpi-row" id="impKpiRow"></div>
+      <div class="page-head-box">
+        <div>
+          <span class="phb-kicker">RESOURCES • GUIDES</span>
+          <h1>Guides &amp; Official Syllabus</h1>
+          <p>Searchable blueprint PDFs, chapter weightage, trend analysis, official NMC syllabus, and clickable PYQ links.</p>
         </div>
-
-        <div class="hub-subtabs" id="impTabs" style="margin-bottom:14px;">
+        <div class="imp-kpi-row" id="impKpiRow"></div>
+      </div>
+      <div class="card custom-shell-card">
+        <div class="hub-subtabs underline-tabs" id="impTabs" style="margin-bottom:14px;">
           <button type="button" class="nav-btn active" data-itab="catalog"><i data-ico="file"></i> All PDF Guides</button>
           <button type="button" class="nav-btn" data-itab="concepts"><i data-ico="flame"></i> Most Asked Concepts</button>
           <button type="button" class="nav-btn" data-itab="weightage"><i data-ico="scale"></i> Weightage &amp; Blueprint</button>
           <button type="button" class="nav-btn" data-itab="trend"><i data-ico="chart"></i> NEET 2026 Trend</button>
-          <button type="button" class="nav-btn" data-itab="links"><i data-ico="link"></i> Clickable PYQ Links</button>
-          <button type="button" class="nav-btn" data-itab="syllabus"><i data-ico="bank"></i> Official NEET Syllabus</button>
+          <button type="button" class="nav-btn" data-itab="links"><i data-ico="link"></i> PYQ Links</button>
+          <button type="button" class="nav-btn" data-itab="syllabus"><i data-ico="bank"></i> NEET Syllabus</button>
         </div>
 
         <div class="imp-filter-bar hidden" id="impFilterBar">
@@ -374,6 +723,17 @@
 
     <!-- ==================== VIEW 1B: MOCK & CHAPTER TESTS ==================== -->
     <section class="view" id="view-mock">
+      <div class="page-head-box">
+        <div>
+          <span class="phb-kicker">TIMED CBT PRACTICE</span>
+          <h1>Mock Tests &amp; Chapter Drills</h1>
+          <p>Choose a full exam simulation or target one chapter with instant marking, timers, and question-by-question review.</p>
+        </div>
+        <div class="phb-links">
+          <button type="button" class="btn btn-ghost btn-sm" data-quick-view="hub">Exam Roadmap</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-quick-view="pyq">PYQ Papers</button>
+        </div>
+      </div>
       <!-- HUB -->
       <div id="mockHubPanel">
         <div class="studio-grid">
@@ -455,8 +815,8 @@
 
           <div class="card">
             <div class="card-head">
-              <h2><span class="step-num">2</span> Question Bank Health &amp; Fixes</h2>
-              <span class="tag green">Verified Live</span>
+              <h2><span class="step-num">2</span> Question Bank Overview</h2>
+              <span class="tag green">Verified</span>
             </div>
             <div id="mockAuditGrid" class="audit-kpis"></div>
             <div id="mockAuditTableWrap" class="table-wrap" style="max-height:210px;margin-top:12px;">
@@ -473,9 +833,10 @@
                 <tbody id="mockAuditBody"></tbody>
               </table>
             </div>
-            <div class="audit-note">
-              <b>What we fixed:</b> (1) Parsed parenthesized official keys like <code>(1)–(4)</code> (fixed 97% missed MCQs), (2) flagged vector-rendered formula/diagram gaps and prioritized clean text questions first, and (3) added 1-click <b>View Original Page</b> inside every test question and review card.
-            </div>
+            <details class="subtle-disclosure">
+              <summary>About question verification</summary>
+              <p>Official parenthesized keys like <code>(1)–(4)</code> are parsed automatically, clean text MCQs are prioritized first, and every question includes a 1-click <b>View Original Page</b> link for diagrams or formulas.</p>
+            </details>
           </div>
         </div>
 
@@ -595,18 +956,32 @@
 
     <!-- ==================== VIEW 2: PREVIOUS PAPERS (PYQ) ==================== -->
     <section class="view" id="view-pyq">
+      <div class="page-head-box">
+        <div>
+          <span class="phb-kicker">RESOURCES • ARCHIVE</span>
+          <h1>Official PYQ Papers</h1>
+          <p>Browse deduplicated JEE Main, NEET UG, and AP &amp; TG EAMCET papers or search 37,457+ indexed questions below.</p>
+        </div>
+        <div class="phb-links">
+          <button type="button" class="btn btn-ghost btn-sm" data-quick-view="mock">Take Mock Test</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-quick-view="qgen">Practice Builder</button>
+        </div>
+      </div>
       <div class="exam-cards" id="examSummaryCards"></div>
 
       <div class="card" style="margin-bottom: 18px;">
         <div class="card-head">
-          <h2>All Previous Year Question Papers (Deduplicated)</h2>
-          <div class="mini-actions">
-            <label class="toggle muted-sm">
-              <input type="checkbox" id="chkShowDups" /> Show duplicate copies
-            </label>
-            <button class="btn btn-secondary btn-sm" id="btnIndexBatch">Index Next 20 Papers</button>
-            <button class="btn btn-ghost btn-sm" id="btnResyncPapers">Rescan Folders</button>
-          </div>
+          <h2>Previous Year Question Papers</h2>
+          <details class="subtle-tools">
+            <summary>Archive Tools</summary>
+            <div class="subtle-tools-menu">
+              <label class="toggle muted-sm">
+                <input type="checkbox" id="chkShowDups" /> Show duplicate copies
+              </label>
+              <button class="btn btn-secondary btn-sm" id="btnIndexBatch">Index Next 20 Papers</button>
+              <button class="btn btn-ghost btn-sm" id="btnResyncPapers">Rescan Folders</button>
+            </div>
+          </details>
         </div>
 
         <div id="indexProgressBox" class="progress-card hidden">
@@ -678,6 +1053,17 @@
 
     <!-- ==================== VIEW 3: QUESTION GENERATOR ==================== -->
     <section class="view" id="view-qgen">
+      <div class="page-head-box">
+        <div>
+          <span class="phb-kicker">RESOURCES • PRACTICE</span>
+          <h1>Practice Builder</h1>
+          <p>Generate fresh exam-level MCQs modeled directly on real past-paper questions for any chapter and difficulty.</p>
+        </div>
+        <div class="phb-links">
+          <button type="button" class="btn btn-ghost btn-sm" data-quick-view="pyq">Browse PYQs</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-quick-view="studio">Open Studio</button>
+        </div>
+      </div>
       <div class="studio-grid">
         <div class="card">
           <div class="card-head">
@@ -736,9 +1122,10 @@
           </button>
           <div id="qgenMessage" class="msg-box hidden"></div>
 
-          <hr class="divider" />
-          <div class="scenes-header"><span>Reference PYQs Used from Your Archive</span></div>
-          <div id="refPreview" class="ref-list"></div>
+          <details class="subtle-disclosure" style="margin-top:14px;">
+            <summary>Reference PYQs used from your archive</summary>
+            <div id="refPreview" class="ref-list" style="margin-top:10px;"></div>
+          </details>
         </div>
 
         <div class="card">
@@ -752,10 +1139,25 @@
 
     <!-- ==================== VIEW 4: VIDEO LIBRARY ==================== -->
     <section class="view" id="view-library">
-      <div class="card">
-        <div class="card-head">
-          <h2>Generated Video Library</h2>
+      <div class="page-head-box">
+        <div>
+          <span class="phb-kicker">RESOURCES • LIBRARY</span>
+          <h1>Saved Library</h1>
+          <p>Replay any step-by-step question solution or concept explainer you have generated.</p>
+        </div>
+        <div class="phb-links">
+          <button type="button" class="btn btn-secondary btn-sm" data-quick-view="studio">New Explainer</button>
           <button class="btn btn-ghost btn-sm" id="btnRefreshLib">Refresh</button>
+        </div>
+      </div>
+      <div class="card custom-shell-card">
+        <div class="lib-filter-bar">
+          <div class="tabs" id="libraryFilterTabs">
+            <button type="button" class="tab active" data-lf="all">All</button>
+            <button type="button" class="tab" data-lf="concept">Concepts</button>
+            <button type="button" class="tab" data-lf="question">Questions</button>
+          </div>
+          <input type="text" id="librarySearch" placeholder="Search saved explainers by title or chapter..." />
         </div>
         <div class="library-grid" id="libraryGrid"></div>
       </div>
@@ -788,29 +1190,12 @@
         <span><i data-ico="bank"></i> Netbanking &amp; Wallets</span>
       </div>
 
-      <div style="margin-top:28px;">
-        <div class="pricing-hero" style="margin-bottom:18px;">
-          <h2 style="font-size:22px;">Complete Exam Curriculum Included Across All Plans</h2>
-          <p>Click any exam card or comparison feature below to jump straight into that tool.</p>
+      <div class="card" style="margin-top:22px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+        <div>
+          <strong>Want to see what every exam track includes?</strong>
+          <div class="muted-sm">Explore the full JEE Mains, NEET, and AP &amp; TG EAMCET curriculum tables, comparison matrix, and interactive demo on the Home page.</div>
         </div>
-        <div class="roadmap-tracks" id="hubTracksGrid"></div>
-
-        <div class="card comparison-card" style="margin-top:18px;">
-          <div class="comparison-head">4. OVERALL COMPARISON</div>
-          <div class="table-wrap" style="max-height:none;border-radius:0 0 12px 12px;border:0;">
-            <table class="papers-table comparison-table">
-              <thead>
-                <tr>
-                  <th>Features</th>
-                  <th>JEE MAINS</th>
-                  <th>NEET</th>
-                  <th>AP &amp; TG EAMCET</th>
-                </tr>
-              </thead>
-              <tbody id="hubComparisonBody"></tbody>
-            </table>
-          </div>
-        </div>
+        <button type="button" class="btn btn-secondary btn-sm" data-quick-view="home">View Full Curriculum &amp; Demo</button>
       </div>
 
       <div class="card hidden" id="billingHistoryCard" style="margin-top:22px;">
@@ -1005,11 +1390,11 @@
 
   <div id="appToast" class="app-toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="/static/ui_icons.js?v=20261226_24"></script>
-  <script src="/static/canvas_player.js?v=20261226_24"></script>
-  <script src="/static/mock_tests.js?v=20261226_24"></script>
-  <script src="/static/study_hub.js?v=20261226_24"></script>
-  <script src="/static/imp_guides.js?v=20261226_24"></script>
-  <script src="/static/app.js?v=20261226_24"></script>
+  <script src="/static/ui_icons.js?v=20261229_03"></script>
+  <script src="/static/canvas_player.js?v=20261229_03"></script>
+  <script src="/static/mock_tests.js?v=20261229_03"></script>
+  <script src="/static/study_hub.js?v=20261229_03"></script>
+  <script src="/static/imp_guides.js?v=20261229_05"></script>
+  <script src="/static/app.js?v=20261229_05"></script>
 </body>
 </html>

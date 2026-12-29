@@ -26,8 +26,11 @@ from typing import Any
 
 import requests
 
+from supabase_store import is_supabase_enabled, sb_delete, sb_insert, sb_select, sb_select_one, sb_update
+
 DATA_DIR = Path(__file__).resolve().parent / "data"
-DATA_DIR.mkdir(parents=True, exist_ok=True)
+if os.environ.get("VERCEL") != "1":
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
 DB_PATH = DATA_DIR / "app_users.db"
 
 SESSION_COOKIE = "sv_session"
@@ -158,6 +161,8 @@ def _conn() -> sqlite3.Connection:
 
 
 def init_auth_db() -> None:
+    if is_supabase_enabled():
+        return
     with _LOCK:
         c = _conn()
         try:
@@ -250,19 +255,18 @@ def _hash_token(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
-def _normalize_user_row(c: sqlite3.Connection, row: sqlite3.Row) -> dict[str, Any]:
-    """Reset monthly usage when month rolls over and downgrade expired paid plans safely."""
+def _normalize_user_dict(row: dict[str, Any], persist_cb: Any = None) -> dict[str, Any]:
     uid = row["id"]
     period = _current_period()
     plan = row["plan"] if row["plan"] in ALL_PLANS else "free"
-    exp = row["plan_expires_at"]
-    videos_used = int(row["videos_used_month"] or 0)
-    questions_used = int(row["questions_used_month"] or 0)
-    mock_tests_used = int(row["mock_tests_used_month"] or 0) if "mock_tests_used_month" in row.keys() else 0
-    cycle = row["billing_cycle"] or "none"
+    exp = row.get("plan_expires_at")
+    videos_used = int(row.get("videos_used_month") or 0)
+    questions_used = int(row.get("questions_used_month") or 0)
+    mock_tests_used = int(row.get("mock_tests_used_month") or 0)
+    cycle = row.get("billing_cycle") or "none"
     dirty = False
 
-    if row["usage_period"] != period:
+    if row.get("usage_period") != period:
         videos_used = 0
         questions_used = 0
         mock_tests_used = 0
@@ -272,20 +276,16 @@ def _normalize_user_row(c: sqlite3.Connection, row: sqlite3.Row) -> dict[str, An
         cycle = "none"
         exp = None
         dirty = True
-    if dirty:
-        c.execute(
-            "UPDATE users SET plan=?, billing_cycle=?, plan_expires_at=?, videos_used_month=?, questions_used_month=?, mock_tests_used_month=?, usage_period=? WHERE id=?",
-            (plan, cycle, exp, videos_used, questions_used, mock_tests_used, period, uid),
-        )
-        c.commit()
+    if dirty and persist_cb:
+        persist_cb(uid, plan, cycle, exp, videos_used, questions_used, mock_tests_used, period)
 
     p_info = ALL_PLANS[plan]
     return {
         "id": uid,
         "name": row["name"],
         "email": row["email"],
-        "phone": row["phone"] or "",
-        "exam_target": row["exam_target"] or "JEE",
+        "phone": row.get("phone") or "",
+        "exam_target": row.get("exam_target") or "JEE",
         "plan": plan,
         "plan_name": p_info["name"],
         "is_unlimited": plan == "unlimited",
@@ -298,11 +298,38 @@ def _normalize_user_row(c: sqlite3.Connection, row: sqlite3.Row) -> dict[str, An
         "mock_tests_used_month": mock_tests_used,
         "mock_tests_limit": p_info["mock_tests_per_month"],
         "mock_test_questions": p_info["mock_test_questions"],
-        "auth_provider": row["auth_provider"] if "auth_provider" in row.keys() and row["auth_provider"] else "password",
-        "avatar_url": row["avatar_url"] if "avatar_url" in row.keys() and row["avatar_url"] else "",
+        "auth_provider": row.get("auth_provider") or "password",
+        "avatar_url": row.get("avatar_url") or "",
         "usage_period": period,
         "created_at": row["created_at"],
     }
+
+
+def _sb_persist_norm(uid, plan, cycle, exp, vu, qu, mu, period) -> None:
+    sb_update(
+        "sv_users",
+        {"id": f"eq.{int(uid)}"},
+        {
+            "plan": plan,
+            "billing_cycle": cycle,
+            "plan_expires_at": exp,
+            "videos_used_month": vu,
+            "questions_used_month": qu,
+            "mock_tests_used_month": mu,
+            "usage_period": period,
+        },
+    )
+
+
+def _normalize_user_row(c: sqlite3.Connection, row: sqlite3.Row) -> dict[str, Any]:
+    """Reset monthly usage when month rolls over and downgrade expired paid plans safely."""
+    def _persist(uid, plan, cycle, exp, vu, qu, mu, period):
+        c.execute(
+            "UPDATE users SET plan=?, billing_cycle=?, plan_expires_at=?, videos_used_month=?, questions_used_month=?, mock_tests_used_month=?, usage_period=? WHERE id=?",
+            (plan, cycle, exp, vu, qu, mu, period, uid),
+        )
+        c.commit()
+    return _normalize_user_dict(dict(row), _persist)
 
 
 def register_user(name: str, email: str, password: str, phone: str = "", exam_target: str = "JEE") -> tuple[dict[str, Any], str]:
@@ -321,6 +348,30 @@ def register_user(name: str, email: str, password: str, phone: str = "", exam_ta
     pw_hash = _hash_password(password)
     now = time.time()
     period = _current_period()
+    if is_supabase_enabled():
+        if sb_select_one("sv_users", {"email": f"eq.{clean_email}"}, columns="id"):
+            raise ValueError("An account with this email already exists — please sign in.")
+        row = sb_insert(
+            "sv_users",
+            {
+                "name": clean_name,
+                "email": clean_email,
+                "phone": clean_phone,
+                "exam_target": exam_target,
+                "password_hash": pw_hash,
+                "plan": "free",
+                "billing_cycle": "none",
+                "usage_period": period,
+                "created_at": now,
+                "auth_provider": "password",
+            },
+        )
+        token = secrets.token_urlsafe(32)
+        sb_insert(
+            "sv_sessions",
+            {"token_hash": _hash_token(token), "user_id": row["id"], "expires_at": now + SESSION_TTL_SEC, "created_at": now},
+        )
+        return _normalize_user_dict(row, _sb_persist_norm), token
     with _LOCK:
         c = _conn()
         try:
@@ -350,6 +401,16 @@ def login_user(email: str, password: str) -> tuple[dict[str, Any], str]:
     if not clean_email or not password:
         raise ValueError("Enter both email and password.")
     now = time.time()
+    if is_supabase_enabled():
+        row = sb_select_one("sv_users", {"email": f"eq.{clean_email}"})
+        if not row or not _verify_password(password, row["password_hash"]):
+            raise ValueError("Invalid email or password.")
+        token = secrets.token_urlsafe(32)
+        sb_insert(
+            "sv_sessions",
+            {"token_hash": _hash_token(token), "user_id": row["id"], "expires_at": now + SESSION_TTL_SEC, "created_at": now},
+        )
+        return _normalize_user_dict(row, _sb_persist_norm), token
     with _LOCK:
         c = _conn()
         try:
@@ -438,6 +499,46 @@ def login_or_register_google(
 
     now = time.time()
     period = _current_period()
+    if is_supabase_enabled():
+        row = sb_select_one("sv_users", {"google_sub": f"eq.{google_sub}"})
+        is_new = False
+        if not row:
+            row = sb_select_one("sv_users", {"email": f"eq.{clean_email}"})
+            if row:
+                upd = {"google_sub": google_sub}
+                if avatar_url:
+                    upd["avatar_url"] = avatar_url
+                updated_rows = sb_update("sv_users", {"id": f"eq.{row['id']}"}, upd)
+                row = updated_rows[0] if updated_rows else row
+            else:
+                pw_hash = _hash_password(secrets.token_urlsafe(36))
+                row = sb_insert(
+                    "sv_users",
+                    {
+                        "name": clean_name,
+                        "email": clean_email,
+                        "phone": "",
+                        "exam_target": exam_target,
+                        "password_hash": pw_hash,
+                        "plan": "free",
+                        "billing_cycle": "none",
+                        "usage_period": period,
+                        "created_at": now,
+                        "google_sub": google_sub,
+                        "auth_provider": "google",
+                        "avatar_url": avatar_url,
+                    },
+                )
+                is_new = True
+        elif avatar_url and (row.get("avatar_url") or "") != avatar_url:
+            updated_rows = sb_update("sv_users", {"id": f"eq.{row['id']}"}, {"avatar_url": avatar_url})
+            row = updated_rows[0] if updated_rows else row
+        token = secrets.token_urlsafe(32)
+        sb_insert(
+            "sv_sessions",
+            {"token_hash": _hash_token(token), "user_id": row["id"], "expires_at": now + SESSION_TTL_SEC, "created_at": now},
+        )
+        return _normalize_user_dict(row, _sb_persist_norm), token, is_new
     with _LOCK:
         c = _conn()
         try:
@@ -484,6 +585,14 @@ def get_user_by_token(token: str | None) -> dict[str, Any] | None:
     if not token:
         return None
     now = time.time()
+    if is_supabase_enabled():
+        sess = sb_select_one("sv_sessions", {"token_hash": f"eq.{_hash_token(token)}"}, columns="user_id,expires_at")
+        if not sess or float(sess["expires_at"]) < now:
+            return None
+        row = sb_select_one("sv_users", {"id": f"eq.{sess['user_id']}"})
+        if not row:
+            return None
+        return _normalize_user_dict(row, _sb_persist_norm)
     with _LOCK:
         c = _conn()
         try:
@@ -504,6 +613,9 @@ def get_user_by_token(token: str | None) -> dict[str, Any] | None:
 def logout_token(token: str | None) -> None:
     if not token:
         return
+    if is_supabase_enabled():
+        sb_delete("sv_sessions", {"token_hash": f"eq.{_hash_token(token)}"})
+        return
     with _LOCK:
         c = _conn()
         try:
@@ -517,6 +629,26 @@ def check_and_consume_quota(user_id: int, kind: str, amount: int = 1) -> dict[st
     """Check monthly plan quota before generating; increments on success."""
     if kind not in {"video", "question", "mock_test"}:
         raise ValueError("Invalid quota kind.")
+    if is_supabase_enabled():
+        row = sb_select_one("sv_users", {"id": f"eq.{int(user_id)}"})
+        if not row:
+            raise PermissionError("User account not found.")
+        u = _normalize_user_dict(row, _sb_persist_norm)
+        is_unlim = bool(u.get("is_unlimited"))
+        if kind == "video":
+            if not is_unlim and u["videos_used_month"] + amount > u["videos_limit"]:
+                raise LookupError(f"Monthly limit reached ({u['videos_used_month']}/{u['videos_limit']} explainers on {u['plan_name']}). Upgrade your plan to continue!")
+            upd = {"videos_used_month": u["videos_used_month"] + amount}
+        elif kind == "mock_test":
+            if not is_unlim and u["mock_tests_used_month"] + amount > u["mock_tests_limit"]:
+                raise LookupError(f"Monthly mock test limit reached ({u['mock_tests_used_month']}/{u['mock_tests_limit']} tests on {u['plan_name']}). Upgrade your plan for more 30-question mocks!")
+            upd = {"mock_tests_used_month": u["mock_tests_used_month"] + amount}
+        else:
+            if not is_unlim and u["questions_used_month"] + amount > u["questions_limit"]:
+                raise LookupError(f"Monthly limit reached ({u['questions_used_month']}/{u['questions_limit']} questions on {u['plan_name']}). Upgrade your plan to continue!")
+            upd = {"questions_used_month": u["questions_used_month"] + amount}
+        updated = sb_update("sv_users", {"id": f"eq.{int(user_id)}"}, upd)
+        return _normalize_user_dict(updated[0] if updated else row, _sb_persist_norm)
     with _LOCK:
         c = _conn()
         try:
@@ -617,17 +749,33 @@ def create_payment_order(user: dict[str, Any], plan_id: str, billing_cycle: str,
         order_id = f"order_demo_{secrets.token_hex(8)}"
         mode = "demo"
 
-    with _LOCK:
-        c = _conn()
-        try:
-            c.execute(
-                """INSERT INTO payments (user_id, plan, billing_cycle, amount_paise, currency, razorpay_order_id, status, mode, created_at)
-                   VALUES (?, ?, ?, ?, 'INR', ?, 'created', ?, ?)""",
-                (user["id"], plan_id, billing_cycle, amount_paise, order_id, mode, now),
-            )
-            c.commit()
-        finally:
-            c.close()
+    if is_supabase_enabled():
+        sb_insert(
+            "sv_payments",
+            {
+                "user_id": user["id"],
+                "plan": plan_id,
+                "billing_cycle": billing_cycle,
+                "amount_paise": amount_paise,
+                "currency": "INR",
+                "razorpay_order_id": order_id,
+                "status": "created",
+                "mode": mode,
+                "created_at": now,
+            },
+        )
+    else:
+        with _LOCK:
+            c = _conn()
+            try:
+                c.execute(
+                    """INSERT INTO payments (user_id, plan, billing_cycle, amount_paise, currency, razorpay_order_id, status, mode, created_at)
+                       VALUES (?, ?, ?, ?, 'INR', ?, 'created', ?, ?)""",
+                    (user["id"], plan_id, billing_cycle, amount_paise, order_id, mode, now),
+                )
+                c.commit()
+            finally:
+                c.close()
 
     digits_phone = re.sub(r"\D", "", str(user.get("phone") or ""))
     safe_contact = digits_phone if 10 <= len(digits_phone) <= 13 else ""
@@ -672,6 +820,45 @@ def _activate_payment_row(c: sqlite3.Connection, prow: sqlite3.Row, payment_id: 
     return _normalize_user_row(c, updated)
 
 
+def _sb_activate_payment_row(prow: dict[str, Any], payment_id: str) -> dict[str, Any]:
+    now = time.time()
+    duration_days = 365 if prow["billing_cycle"] == "yearly" else 30
+    uroot = sb_select_one("sv_users", {"id": f"eq.{prow['user_id']}"})
+    base_ts = now
+    if uroot and uroot.get("plan") == prow["plan"] and uroot.get("plan_expires_at") and float(uroot["plan_expires_at"]) > now:
+        base_ts = float(uroot["plan_expires_at"])
+    new_exp = base_ts + duration_days * 86400
+    sb_update("sv_payments", {"id": f"eq.{prow['id']}"}, {"status": "paid", "razorpay_payment_id": payment_id, "verified_at": now})
+    upd = sb_update("sv_users", {"id": f"eq.{prow['user_id']}"}, {"plan": prow["plan"], "billing_cycle": prow["billing_cycle"], "plan_expires_at": new_exp})
+    return _normalize_user_dict(upd[0] if upd else uroot, _sb_persist_norm)
+
+
+def _check_rzp_and_signature(prow: dict[str, Any], razorpay_order_id: str, razorpay_payment_id: str, razorpay_signature: str, runtime_keys: dict[str, str] | None) -> None:
+    kid, ksec, _ = get_razorpay_creds(runtime_keys)
+    if not kid or not ksec:
+        raise RuntimeError("Razorpay credentials are not configured on the server.")
+    if not razorpay_payment_id or not razorpay_signature:
+        raise ValueError("Missing Razorpay payment ID or signature.")
+    msg = f"{razorpay_order_id}|{razorpay_payment_id}".encode("utf-8")
+    expected = hmac.new(ksec.encode("utf-8"), msg, hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(expected, razorpay_signature):
+        raise ValueError("Payment signature verification failed — plan was not activated.")
+    try:
+        p_resp = requests.get(f"https://api.razorpay.com/v1/payments/{razorpay_payment_id}", auth=(kid, ksec), timeout=15)
+    except requests.RequestException as ex:
+        raise RuntimeError(f"Could not verify payment with Razorpay API: {ex}")
+    if p_resp.status_code >= 400:
+        raise RuntimeError(f"Razorpay payment lookup failed ({p_resp.status_code}).")
+    p_ent = p_resp.json()
+    if (
+        p_ent.get("order_id") != razorpay_order_id
+        or int(p_ent.get("amount") or 0) != int(prow["amount_paise"])
+        or str(p_ent.get("currency") or "").upper() != "INR"
+        or p_ent.get("status") not in {"authorized", "captured"}
+    ):
+        raise ValueError("Payment details do not match this order — plan was not activated.")
+
+
 def verify_and_activate_payment(
     user_id: int,
     razorpay_order_id: str,
@@ -679,6 +866,20 @@ def verify_and_activate_payment(
     razorpay_signature: str = "",
     runtime_keys: dict[str, str] | None = None,
 ) -> dict[str, Any]:
+    if is_supabase_enabled():
+        prow = sb_select_one("sv_payments", {"razorpay_order_id": f"eq.{razorpay_order_id}", "user_id": f"eq.{int(user_id)}"})
+        if not prow:
+            raise ValueError("Payment order not found for this account.")
+        if prow["status"] == "paid":
+            uroot = sb_select_one("sv_users", {"id": f"eq.{int(user_id)}"})
+            return _normalize_user_dict(uroot, _sb_persist_norm)
+        if prow["mode"] == "razorpay":
+            _check_rzp_and_signature(prow, razorpay_order_id, razorpay_payment_id, razorpay_signature, runtime_keys)
+            return _sb_activate_payment_row(prow, razorpay_payment_id)
+        kid, ksec, _ = get_razorpay_creds(runtime_keys)
+        if kid and ksec:
+            raise ValueError("Demo orders cannot be verified while live Razorpay keys are active.")
+        return _sb_activate_payment_row(prow, f"pay_demo_{secrets.token_hex(6)}")
     with _LOCK:
         c = _conn()
         try:
@@ -693,37 +894,9 @@ def verify_and_activate_payment(
                 return _normalize_user_row(c, uroot)
 
             if prow["mode"] == "razorpay":
-                kid, ksec, _ = get_razorpay_creds(runtime_keys)
-                if not kid or not ksec:
-                    raise RuntimeError("Razorpay credentials are not configured on the server.")
-                if not razorpay_payment_id or not razorpay_signature:
-                    raise ValueError("Missing Razorpay payment ID or signature.")
-                msg = f"{razorpay_order_id}|{razorpay_payment_id}".encode("utf-8")
-                expected = hmac.new(ksec.encode("utf-8"), msg, hashlib.sha256).hexdigest()
-                if not hmac.compare_digest(expected, razorpay_signature):
-                    raise ValueError("Payment signature verification failed — plan was not activated.")
-                # Cross-check payment amount, currency, order link & status directly with Razorpay API
-                try:
-                    p_resp = requests.get(
-                        f"https://api.razorpay.com/v1/payments/{razorpay_payment_id}",
-                        auth=(kid, ksec),
-                        timeout=15,
-                    )
-                except requests.RequestException as ex:
-                    raise RuntimeError(f"Could not verify payment with Razorpay API: {ex}")
-                if p_resp.status_code >= 400:
-                    raise RuntimeError(f"Razorpay payment lookup failed ({p_resp.status_code}).")
-                p_ent = p_resp.json()
-                if (
-                    p_ent.get("order_id") != razorpay_order_id
-                    or int(p_ent.get("amount") or 0) != int(prow["amount_paise"])
-                    or str(p_ent.get("currency") or "").upper() != "INR"
-                    or p_ent.get("status") not in {"authorized", "captured"}
-                ):
-                    raise ValueError("Payment details do not match this order — plan was not activated.")
+                _check_rzp_and_signature(dict(prow), razorpay_order_id, razorpay_payment_id, razorpay_signature, runtime_keys)
                 return _activate_payment_row(c, prow, razorpay_payment_id)
             else:
-                # Local demo/test order: only allowed when Razorpay keys are NOT configured!
                 kid, ksec, _ = get_razorpay_creds(runtime_keys)
                 if kid and ksec:
                     raise ValueError("Demo orders cannot be verified while live Razorpay keys are active.")
@@ -755,23 +928,56 @@ def verify_webhook_and_activate(raw_body: bytes, sig_header: str, payload: dict[
         paid_amt = p_ent.get("amount") if p_ent.get("amount") is not None else o_ent.get("amount_paid")
         paid_cur = str(p_ent.get("currency") or o_ent.get("currency") or "").upper()
         if oid:
-            with _LOCK:
-                c = _conn()
-                try:
-                    prow = c.execute("SELECT * FROM payments WHERE razorpay_order_id=?", (oid,)).fetchone()
-                    if (
-                        prow
-                        and prow["status"] != "paid"
-                        and (paid_amt is None or int(paid_amt) == int(prow["amount_paise"]))
-                        and (not paid_cur or paid_cur == "INR")
-                    ):
-                        _activate_payment_row(c, prow, pid)
-                finally:
-                    c.close()
+            if is_supabase_enabled():
+                prow = sb_select_one("sv_payments", {"razorpay_order_id": f"eq.{oid}"})
+                if (
+                    prow
+                    and prow["status"] != "paid"
+                    and (paid_amt is None or int(paid_amt) == int(prow["amount_paise"]))
+                    and (not paid_cur or paid_cur == "INR")
+                ):
+                    _sb_activate_payment_row(prow, pid)
+            else:
+                with _LOCK:
+                    c = _conn()
+                    try:
+                        prow = c.execute("SELECT * FROM payments WHERE razorpay_order_id=?", (oid,)).fetchone()
+                        if (
+                            prow
+                            and prow["status"] != "paid"
+                            and (paid_amt is None or int(paid_amt) == int(prow["amount_paise"]))
+                            and (not paid_cur or paid_cur == "INR")
+                        ):
+                            _activate_payment_row(c, prow, pid)
+                    finally:
+                        c.close()
     return True
 
 
 def list_user_payments(user_id: int) -> list[dict[str, Any]]:
+    if is_supabase_enabled():
+        rows = sb_select(
+            "sv_payments",
+            {"user_id": f"eq.{int(user_id)}"},
+            columns="plan,billing_cycle,amount_paise,currency,razorpay_order_id,razorpay_payment_id,status,mode,created_at,verified_at",
+            order="id.desc",
+            limit=20,
+        )
+        return [
+            {
+                "plan": r["plan"],
+                "plan_name": PLANS.get(r["plan"], {}).get("name", r["plan"]),
+                "billing_cycle": r["billing_cycle"],
+                "amount_inr": int(r["amount_paise"]) // 100,
+                "currency": r["currency"],
+                "order_id": r["razorpay_order_id"],
+                "payment_id": r["razorpay_payment_id"],
+                "status": r["status"],
+                "mode": r["mode"],
+                "created_at": r["created_at"],
+            }
+            for r in rows
+        ]
     with _LOCK:
         c = _conn()
         try:

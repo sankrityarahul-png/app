@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import re
 import sqlite3
 import threading
@@ -15,7 +16,8 @@ from pypdf import PdfReader
 WEBAPP_DIR = Path(__file__).resolve().parent
 ROOT_DIR = WEBAPP_DIR.parent
 DATA_DIR = WEBAPP_DIR / "data"
-DATA_DIR.mkdir(parents=True, exist_ok=True)
+if os.environ.get("VERCEL") != "1":
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
 DB_PATH = DATA_DIR / "pyq_bank.db"
 
 EXAM_FOLDERS = {
@@ -94,13 +96,25 @@ TOPIC_RULES: dict[str, list[tuple[str, list[str]]]] = {
 }
 
 
+from supabase_store import is_supabase_enabled, sb_delete, sb_insert, sb_select
+
+
+def _is_ro_pyq() -> bool:
+    return os.environ.get("VERCEL") == "1" or os.environ.get("PYQ_READ_ONLY") == "1"
+
+
 def _conn() -> sqlite3.Connection:
-    c = sqlite3.connect(str(DB_PATH), timeout=30)
+    if _is_ro_pyq():
+        c = sqlite3.connect(f"file:{DB_PATH}?mode=ro&immutable=1", uri=True, timeout=30)
+    else:
+        c = sqlite3.connect(str(DB_PATH), timeout=30)
     c.row_factory = sqlite3.Row
     return c
 
 
 def init_db() -> None:
+    if _is_ro_pyq():
+        return
     with _DB_LOCK, _conn() as c:
         c.executescript(
             """
@@ -701,6 +715,34 @@ def pick_reference_questions(exam: str, subject: str, topic: str, count: int = 3
 
 def save_generated_questions(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
     import json
+    if is_supabase_enabled():
+        saved = []
+        now = time.time()
+        for it in items:
+            row = sb_insert(
+                "sv_generated_questions",
+                {
+                    "exam": it["exam"],
+                    "subject": it["subject"],
+                    "topic": it["topic"],
+                    "difficulty": it["difficulty"],
+                    "question": it["question_text"],
+                    "question_text": it["question_text"],
+                    "options_json": json.dumps(it["options"], ensure_ascii=False),
+                    "correct_option_number": int(it["correct_option_number"]),
+                    "correct_answer": it["correct_answer"],
+                    "explanation": it["explanation"],
+                    "golden_rule": it["golden_rule"],
+                    "reference_sources_json": json.dumps(it.get("reference_sources", []), ensure_ascii=False),
+                    "openai_cost_usd": float(it.get("openai_cost_usd", 0.0)),
+                    "total_tokens": int(it.get("total_tokens", 0)),
+                    "created_at": now,
+                },
+            )
+            it_copy = dict(it)
+            it_copy["id"] = row.get("id")
+            saved.append(it_copy)
+        return saved
     init_db()
     saved = []
     with _DB_LOCK, _conn() as c:
@@ -737,6 +779,22 @@ def save_generated_questions(items: list[dict[str, Any]]) -> list[dict[str, Any]
 
 def list_generated_questions(exam: str = "", subject: str = "", limit: int = 50) -> list[dict[str, Any]]:
     import json
+    if is_supabase_enabled():
+        filters: dict[str, str] = {}
+        if exam:
+            filters["exam"] = f"eq.{exam}"
+        if subject:
+            filters["subject"] = f"eq.{subject}"
+        rows = sb_select("sv_generated_questions", filters, order="created_at.desc", limit=limit)
+        out = []
+        for d in rows:
+            d = dict(d)
+            d["options"] = json.loads(d.pop("options_json", "[]") or "[]")
+            d["reference_sources"] = json.loads(d.pop("reference_sources_json", "[]") or "[]")
+            if not d.get("question_text") and d.get("question"):
+                d["question_text"] = d["question"]
+            out.append(d)
+        return out
     init_db()
     clauses = ["1=1"]
     params: list[Any] = []
@@ -761,6 +819,9 @@ def list_generated_questions(exam: str = "", subject: str = "", limit: int = 50)
 
 
 def delete_generated_question(qid: int) -> None:
+    if is_supabase_enabled():
+        sb_delete("sv_generated_questions", {"id": f"eq.{int(qid)}"})
+        return
     with _DB_LOCK, _conn() as c:
         c.execute("DELETE FROM generated_questions WHERE id=?", (qid,))
 

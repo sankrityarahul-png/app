@@ -182,10 +182,10 @@
     const dups = d.duplicates || [];
     const body = el("impBody");
     const dupNote = dups.length ? `
-      <div class="imp-dedup-note">
-        <b>Auto-deduplicated:</b> Found ${d.total_files} PDF files in <code>imp/</code> and cleanly hid ${dups.length} exact byte-for-byte duplicate (${dups.map((x) => `<code>${esc(x.filename)}</code> = <code>${esc(x.duplicate_of)}</code>`).join(", ")}).
+      <div class="imp-dedup-note muted-sm" style="margin-top:14px;background:transparent;border:0;padding:4px 2px;">
+        Showing ${items.length} unique guides (${dups.length} duplicate PDF hidden automatically).
       </div>` : "";
-    body.innerHTML = dupNote + (items.length ? `
+    body.innerHTML = (items.length ? `
       <div class="imp-card-grid">
         ${items.map((g) => `
           <div class="imp-card">
@@ -196,13 +196,16 @@
             <h3>${esc(g.title)}</h3>
             <p class="muted-sm" style="margin:6px 0 10px;line-height:1.45;">${esc(g.summary)}</p>
             <div class="imp-meta-line">${g.pages} pages • ${fmtSize(g.size_bytes)} • <b>${esc(g.stat_label)}</b></div>
-            <div class="imp-card-actions">
+            <div class="imp-card-actions calm-actions">
               <button type="button" class="btn btn-primary btn-sm" data-open-sec="${esc(g.section)}">Explore Data</button>
-              <button type="button" class="btn btn-secondary btn-sm" data-view-imp="${esc(g.filename)}" data-title="${esc(g.title)}">View PDF</button>
-              <a class="btn btn-ghost btn-sm" href="/api/imp/pdf?name=${encodeURIComponent(g.filename)}&download=1" download>Download</a>
+              <div class="imp-inline-links">
+                <button type="button" class="imp-text-link" data-view-imp="${esc(g.filename)}" data-title="${esc(g.title)}">View PDF</button>
+                <span class="muted-sm">·</span>
+                <a class="imp-text-link" href="/api/imp/pdf?name=${encodeURIComponent(g.filename)}&download=1" download>Download</a>
+              </div>
             </div>
           </div>`).join("")}
-      </div>` : `<div class="muted-sm">No guides match your search.</div>`);
+      </div>` : `<div class="muted-sm">No guides match your search.</div>`) + dupNote;
 
     body.querySelectorAll("[data-open-sec]").forEach((b) => b.addEventListener("click", () => openGuideSection(b.dataset.openSec)));
     body.querySelectorAll("[data-view-imp]").forEach((b) => b.addEventListener("click", () => {

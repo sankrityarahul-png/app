@@ -13,6 +13,7 @@ Built directly on top of the audited 35,809-question SQLite archive (pyq_bank.db
 from __future__ import annotations
 
 import json
+import os
 import random
 import re
 import secrets
@@ -23,8 +24,12 @@ from collections import OrderedDict
 from contextlib import closing
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 
 import pymupdf
+import requests
+
+from supabase_store import is_supabase_enabled, sb_insert, sb_select, sb_select_one, sb_update
 
 DATA_DIR = Path(__file__).resolve().parent / "data"
 PYQ_DB = DATA_DIR / "pyq_bank.db"
@@ -110,7 +115,10 @@ EXAM_BLUEPRINTS: dict[str, dict[str, Any]] = {
 
 
 def _pyq_conn() -> sqlite3.Connection:
-    c = sqlite3.connect(str(PYQ_DB), timeout=20)
+    if os.environ.get("VERCEL") == "1" or os.environ.get("PYQ_READ_ONLY") == "1":
+        c = sqlite3.connect(f"file:{PYQ_DB}?mode=ro&immutable=1", uri=True, timeout=20)
+    else:
+        c = sqlite3.connect(str(PYQ_DB), timeout=20)
     c.row_factory = sqlite3.Row
     return c
 
@@ -122,6 +130,8 @@ def _user_conn() -> sqlite3.Connection:
 
 
 def init_mock_db() -> None:
+    if is_supabase_enabled():
+        return
     with _LOCK, closing(_user_conn()) as c:
         c.execute("PRAGMA journal_mode=WAL")
         c.executescript(
@@ -383,12 +393,21 @@ def render_question_image(source_id: int) -> tuple[bytes, int]:
 
     pdf_path = (ROOT_DIR / row["rel_path"]).resolve()
     allowed = ALLOWED_EXAM_ROOTS or [ROOT_DIR.resolve()]
-    if not any(pdf_path.is_relative_to(r) for r in allowed) or not pdf_path.is_file() or pdf_path.suffix.lower() != ".pdf":
-        raise FileNotFoundError("Invalid PDF path.")
+    pdf_base = (os.environ.get("PDF_BASE_URL") or "").strip().rstrip("/")
+    doc = None
+    if any(pdf_path.is_relative_to(r) for r in allowed) and pdf_path.is_file() and pdf_path.suffix.lower() == ".pdf":
+        doc = pymupdf.open(str(pdf_path))
+    elif pdf_base and ".." not in str(row["rel_path"]) and not str(row["rel_path"]).startswith(("/", "\\")):
+        remote_url = f"{pdf_base}/{quote(str(row['rel_path']).lstrip('/'), safe='/')}"
+        r = requests.get(remote_url, timeout=15)
+        if r.status_code != 200:
+            raise FileNotFoundError("Remote question PDF not found.")
+        doc = pymupdf.open(stream=r.content, filetype="pdf")
+    else:
+        raise FileNotFoundError("PDF not stored locally — set PDF_BASE_URL to view original exam pages.")
 
     q_num = int(row["q_num"])
     approx_page = int(row["page_num"] or 1)
-    doc = pymupdf.open(str(pdf_path))
     try:
         total = len(doc)
         order: list[int] = []
@@ -608,27 +627,41 @@ def start_mock_or_chapter_test(
 
     test_id = f"tst_{int(time.time())}_{secrets.token_hex(4)}"
     now = time.time()
-    with _LOCK, closing(_user_conn()) as c:
-        c.execute(
-            """INSERT INTO active_tests (test_id, user_id, mode, exam, title, subject_filter, topic_filter,
-               duration_sec, mark_correct, mark_wrong, questions_json, started_at, submitted)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)""",
-            (
-                test_id,
-                user_id,
-                mode,
-                exam,
-                title,
-                subject,
-                topic,
-                duration_sec,
-                bp["mark_correct"],
-                bp["mark_wrong"],
-                json.dumps(selected, ensure_ascii=False),
-                now,
-            ),
+    q_json = json.dumps(selected, ensure_ascii=False)
+    if is_supabase_enabled():
+        sb_insert(
+            "sv_active_tests",
+            {
+                "test_id": test_id,
+                "user_id": user_id,
+                "mode": mode,
+                "exam": exam,
+                "subject": subject,
+                "topic": topic,
+                "title": title,
+                "subject_filter": subject,
+                "topic_filter": topic,
+                "duration_sec": duration_sec,
+                "mark_correct": bp["mark_correct"],
+                "mark_wrong": bp["mark_wrong"],
+                "questions_json": q_json,
+                "started_at": now,
+                "created_at": now,
+                "submitted": 0,
+            },
         )
-        c.commit()
+    else:
+        with _LOCK, closing(_user_conn()) as c:
+            c.execute(
+                """INSERT INTO active_tests (test_id, user_id, mode, exam, title, subject_filter, topic_filter,
+                   duration_sec, mark_correct, mark_wrong, questions_json, started_at, submitted)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)""",
+                (
+                    test_id, user_id, mode, exam, title, subject, topic,
+                    duration_sec, bp["mark_correct"], bp["mark_wrong"], q_json, now,
+                ),
+            )
+            c.commit()
 
     return {
         "test_id": test_id,
@@ -645,8 +678,120 @@ def start_mock_or_chapter_test(
     }
 
 
+def _grade_and_payload(row: dict[str, Any], user_id: int | None, answers: dict[str, int], time_taken_sec: int) -> dict[str, Any]:
+    questions = json.loads(row["questions_json"])
+    mc, mw = int(row["mark_correct"]), int(row["mark_wrong"])
+    correct = wrong = unattempted = 0
+    subj_stats: dict[str, dict[str, Any]] = {}
+    topic_stats: dict[str, dict[str, Any]] = {}
+    review = []
+    for i, q in enumerate(questions):
+        raw_ans = answers.get(str(i), answers.get(i, None))
+        if raw_ans is not None and not isinstance(raw_ans, bool) and str(raw_ans).isdigit() and 0 <= int(raw_ans) <= 3:
+            picked = int(raw_ans)
+        else:
+            picked = None
+        ci = int(q["correct_index"])
+        if picked is None:
+            status = "unattempted"
+            unattempted += 1
+        elif picked == ci:
+            status = "correct"
+            correct += 1
+        else:
+            status = "wrong"
+            wrong += 1
+        s_b = subj_stats.setdefault(q["subject"], {"subject": q["subject"], "total": 0, "correct": 0, "wrong": 0, "unattempted": 0, "score": 0})
+        s_b["total"] += 1
+        s_b[status] += 1
+        s_b["score"] += mc if status == "correct" else (mw if status == "wrong" else 0)
+        t_key = f"{q['subject']}::{q['topic']}"
+        t_b = topic_stats.setdefault(t_key, {"subject": q["subject"], "topic": q["topic"], "total": 0, "correct": 0, "wrong": 0, "unattempted": 0})
+        t_b["total"] += 1
+        t_b[status] += 1
+        review.append({
+            "index": i,
+            "source_id": q.get("source_id"),
+            "exam": q["exam"],
+            "year": q["year"],
+            "shift": q["shift"],
+            "q_num": q["q_num"],
+            "subject": q["subject"],
+            "topic": q["topic"],
+            "page_num": q["page_num"],
+            "rel_path": q["rel_path"],
+            "stem": q["stem"],
+            "options": q["options"],
+            "options_clean": q.get("options_clean", True),
+            "picked_index": picked,
+            "correct_index": ci,
+            "status": status,
+            "has_visual_hint": q.get("has_visual_hint", False),
+        })
+    attempted = correct + wrong
+    score = float(correct * mc + wrong * mw)
+    max_score = float(len(questions) * mc)
+    accuracy = round((correct / attempted) * 100.0, 1) if attempted > 0 else 0.0
+    elapsed = max(0, min(int(row["duration_sec"]), int(time_taken_sec or (time.time() - float(row["started_at"])))))
+    subj_list = []
+    for s_b in subj_stats.values():
+        att = s_b["correct"] + s_b["wrong"]
+        s_b["accuracy_pct"] = round((s_b["correct"] / att) * 100.0, 1) if att > 0 else 0.0
+        subj_list.append(s_b)
+    topic_list = []
+    for t_b in topic_stats.values():
+        att = t_b["correct"] + t_b["wrong"]
+        t_b["accuracy_pct"] = round((t_b["correct"] / att) * 100.0, 1) if att > 0 else 0.0
+        topic_list.append(t_b)
+    topic_list.sort(key=lambda x: (x["accuracy_pct"], -x["wrong"]))
+    now = time.time()
+    return {
+        "test_id": row["test_id"],
+        "user_id": user_id if user_id is not None else row["user_id"],
+        "mode": row["mode"],
+        "exam": row["exam"],
+        "subject": row.get("subject_filter") or "",
+        "topic": row.get("topic_filter") or "",
+        "title": row["title"],
+        "subject_filter": row.get("subject_filter") or "",
+        "topic_filter": row.get("topic_filter") or "",
+        "total_q": len(questions),
+        "total_questions": len(questions),
+        "attempted": attempted,
+        "correct": correct,
+        "wrong": wrong,
+        "unattempted": unattempted,
+        "score": score,
+        "max_score": max_score,
+        "accuracy_pct": accuracy,
+        "time_taken_sec": elapsed,
+        "duration_sec": int(row["duration_sec"]),
+        "summary_json": json.dumps({"subjects": subj_list, "topics": topic_list}, ensure_ascii=False),
+        "subject_stats_json": json.dumps(subj_list, ensure_ascii=False),
+        "topic_stats_json": json.dumps(topic_list, ensure_ascii=False),
+        "review_json": json.dumps(review, ensure_ascii=False),
+        "submitted_at": now,
+        "created_at": now,
+    }
+
+
 def submit_test_attempt(test_id: str, user_id: int | None, answers: dict[str, int], time_taken_sec: int = 0) -> dict[str, Any]:
     """Grade test server-side against stored official keys, save attempt, and return full analysis."""
+    if is_supabase_enabled():
+        row = sb_select_one("sv_active_tests", {"test_id": f"eq.{test_id}"})
+        if not row:
+            raise ValueError("Test session not found.")
+        if row.get("user_id") is not None and row["user_id"] != user_id:
+            raise PermissionError("This test belongs to a different account.")
+        if row.get("submitted"):
+            prev = sb_select_one("sv_test_attempts", {"test_id": f"eq.{test_id}"})
+            if prev:
+                return _format_attempt(prev)
+        att_data = _grade_and_payload(row, user_id, answers, time_taken_sec)
+        sb_update("sv_active_tests", {"test_id": f"eq.{test_id}"}, {"submitted": 1})
+        saved = sb_insert("sv_test_attempts", att_data, upsert=True, on_conflict="test_id")
+        return _format_attempt(saved or att_data)
+
     with _LOCK, closing(_user_conn()) as c:
         row = c.execute("SELECT * FROM active_tests WHERE test_id=?", (test_id,)).fetchone()
         if not row:
@@ -657,81 +802,7 @@ def submit_test_attempt(test_id: str, user_id: int | None, answers: dict[str, in
             prev = c.execute("SELECT * FROM test_attempts WHERE test_id=?", (test_id,)).fetchone()
             if prev:
                 return _format_attempt(prev)
-
-        questions = json.loads(row["questions_json"])
-        mc, mw = int(row["mark_correct"]), int(row["mark_wrong"])
-        correct = wrong = unattempted = 0
-        subj_stats: dict[str, dict[str, Any]] = {}
-        topic_stats: dict[str, dict[str, Any]] = {}
-        review = []
-
-        for i, q in enumerate(questions):
-            raw_ans = answers.get(str(i), answers.get(i, None))
-            if raw_ans is not None and not isinstance(raw_ans, bool) and str(raw_ans).isdigit() and 0 <= int(raw_ans) <= 3:
-                picked = int(raw_ans)
-            else:
-                picked = None
-            ci = int(q["correct_index"])
-            if picked is None:
-                status = "unattempted"
-                unattempted += 1
-            elif picked == ci:
-                status = "correct"
-                correct += 1
-            else:
-                status = "wrong"
-                wrong += 1
-
-            s_b = subj_stats.setdefault(q["subject"], {"subject": q["subject"], "total": 0, "correct": 0, "wrong": 0, "unattempted": 0, "score": 0})
-            s_b["total"] += 1
-            s_b[status] += 1
-            s_b["score"] += mc if status == "correct" else (mw if status == "wrong" else 0)
-
-            t_key = f"{q['subject']}::{q['topic']}"
-            t_b = topic_stats.setdefault(t_key, {"subject": q["subject"], "topic": q["topic"], "total": 0, "correct": 0, "wrong": 0, "unattempted": 0})
-            t_b["total"] += 1
-            t_b[status] += 1
-
-            review.append(
-                {
-                    "index": i,
-                    "source_id": q.get("source_id"),
-                    "exam": q["exam"],
-                    "year": q["year"],
-                    "shift": q["shift"],
-                    "q_num": q["q_num"],
-                    "subject": q["subject"],
-                    "topic": q["topic"],
-                    "page_num": q["page_num"],
-                    "rel_path": q["rel_path"],
-                    "stem": q["stem"],
-                    "options": q["options"],
-                    "options_clean": q.get("options_clean", True),
-                    "picked_index": picked,
-                    "correct_index": ci,
-                    "status": status,
-                    "has_visual_hint": q.get("has_visual_hint", False),
-                }
-            )
-
-        attempted = correct + wrong
-        score = float(correct * mc + wrong * mw)
-        max_score = float(len(questions) * mc)
-        accuracy = round((correct / attempted) * 100.0, 1) if attempted > 0 else 0.0
-        elapsed = max(0, min(int(row["duration_sec"]), int(time_taken_sec or (time.time() - float(row["started_at"])))))
-
-        subj_list = []
-        for s_b in subj_stats.values():
-            att = s_b["correct"] + s_b["wrong"]
-            s_b["accuracy_pct"] = round((s_b["correct"] / att) * 100.0, 1) if att > 0 else 0.0
-            subj_list.append(s_b)
-        topic_list = []
-        for t_b in topic_stats.values():
-            att = t_b["correct"] + t_b["wrong"]
-            t_b["accuracy_pct"] = round((t_b["correct"] / att) * 100.0, 1) if att > 0 else 0.0
-            topic_list.append(t_b)
-        topic_list.sort(key=lambda x: (x["accuracy_pct"], -x["wrong"]))
-
+        att = _grade_and_payload(dict(row), user_id, answers, time_taken_sec)
         c.execute("UPDATE active_tests SET submitted=1 WHERE test_id=?", (test_id,))
         c.execute(
             """INSERT INTO test_attempts (
@@ -740,27 +811,12 @@ def submit_test_attempt(test_id: str, user_id: int | None, answers: dict[str, in
                 accuracy_pct, time_taken_sec, duration_sec, subject_stats_json, topic_stats_json, review_json, created_at
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             (
-                test_id,
-                user_id if user_id is not None else row["user_id"],
-                row["mode"],
-                row["exam"],
-                row["title"],
-                row["subject_filter"],
-                row["topic_filter"],
-                len(questions),
-                attempted,
-                correct,
-                wrong,
-                unattempted,
-                score,
-                max_score,
-                accuracy,
-                elapsed,
-                int(row["duration_sec"]),
-                json.dumps(subj_list, ensure_ascii=False),
-                json.dumps(topic_list, ensure_ascii=False),
-                json.dumps(review, ensure_ascii=False),
-                time.time(),
+                att["test_id"], att["user_id"], att["mode"], att["exam"], att["title"],
+                att["subject_filter"], att["topic_filter"], att["total_questions"],
+                att["attempted"], att["correct"], att["wrong"], att["unattempted"],
+                att["score"], att["max_score"], att["accuracy_pct"], att["time_taken_sec"],
+                att["duration_sec"], att["subject_stats_json"], att["topic_stats_json"],
+                att["review_json"], att["created_at"],
             ),
         )
         c.commit()
@@ -768,7 +824,7 @@ def submit_test_attempt(test_id: str, user_id: int | None, answers: dict[str, in
         return _format_attempt(att_row)
 
 
-def _format_attempt(row: sqlite3.Row) -> dict[str, Any]:
+def _format_attempt(row: sqlite3.Row | dict[str, Any]) -> dict[str, Any]:
     return {
         "test_id": row["test_id"],
         "mode": row["mode"],
@@ -794,6 +850,10 @@ def _format_attempt(row: sqlite3.Row) -> dict[str, Any]:
 
 
 def list_user_attempts(user_id: int | None) -> list[dict[str, Any]]:
+    if is_supabase_enabled():
+        filters = {"user_id": f"eq.{int(user_id)}"} if user_id is not None else {"user_id": "is.null"}
+        cols = "test_id,mode,exam,title,total_questions,attempted,correct,wrong,score,max_score,accuracy_pct,time_taken_sec,created_at"
+        return sb_select("sv_test_attempts", filters, columns=cols, order="created_at.desc", limit=30 if user_id is not None else 15)
     with _LOCK, closing(_user_conn()) as c:
         if user_id is not None:
             rows = c.execute(
@@ -808,6 +868,13 @@ def list_user_attempts(user_id: int | None) -> list[dict[str, Any]]:
 
 
 def get_attempt_detail(test_id: str, user_id: int | None) -> dict[str, Any]:
+    if is_supabase_enabled():
+        row = sb_select_one("sv_test_attempts", {"test_id": f"eq.{test_id}"})
+        if not row:
+            raise ValueError("Attempt not found.")
+        if row.get("user_id") is not None and row["user_id"] != user_id:
+            raise PermissionError("Forbidden.")
+        return _format_attempt(row)
     with _LOCK, closing(_user_conn()) as c:
         row = c.execute("SELECT * FROM test_attempts WHERE test_id=?", (test_id,)).fetchone()
         if not row:
