@@ -1499,7 +1499,7 @@ async function generateSpec() {
   $("genMessage").classList.add("hidden");
   const btn = $("btnGenerateSpec");
   const secs = getSelectedSeconds();
-  const engine = $("cbEngineSelect") ? $("cbEngineSelect").value : "auto";
+  const engine = "auto";
   const effort = $("cbEffortSelect") ? $("cbEffortSelect").value : "medium";
   const wantMp4 = Boolean($("cbExportMp4") && $("cbExportMp4").checked && state.config && state.config.mp4_export_available);
 

@@ -78,7 +78,7 @@ Available engines:
 5. "bike_4stroke_engine_3d" — How a 4-stroke motorcycle/petrol/internal-combustion engine works (intake, compression, power, exhaust, chain drive).
 6. "generic" — Everything else: JEE/NEET/EAMCET math, physics, chemistry, biology, MCQ photos, 2D graphs/conics/calculus, 3D vectors/planes, derivations, or general concepts.
 
-Pick one of the 5 specialized engines whenever the prompt matches its topic clearly; otherwise choose "generic".
+Pick one of the 5 specialized engines automatically whenever the user's question/photo/topic clearly matches it; otherwise ALWAYS choose "generic" and pick the best "mode" ("2d", "3d", or "none") for what the user asked.
 
 --- SCHEMA FOR SPECIALIZED ENGINES (all 5 non-generic engines) ---
 {

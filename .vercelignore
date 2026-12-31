@@ -1,14 +1,16 @@
-# Local-only folders & caches
-Jee/
-Neet/
-Neet'/
-Ap eamcet/
-ts eamcet/
-video_demo/
-Chalkboard/
-chalkboard-threejs/
-media/
-imp/neet 2026 Trend analysis.pdf
+# Local-only folders & caches (anchored to repo root with leading '/')
+/Jee/
+/Neet/
+/Neet'/
+/Ap eamcet/
+/ts eamcet/
+/video_demo/
+/Chalkboard/
+/chalkboard-threejs/
+/media/
+/imp/neet 2026 Trend analysis.pdf
+!webapp/static/chalkboard/
+!webapp/static/chalkboard/**
 webapp/outputs/
 webapp/data/app_users.db*
 webapp/data/pyq_bank.db-wal
