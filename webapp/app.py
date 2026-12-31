@@ -1482,7 +1482,22 @@ def api_health():
     return {
         "ok": True,
         "vercel": IS_VERCEL,
+        "vercel_env": os.environ.get("VERCEL_ENV") or "",
+        "git_sha": (os.environ.get("VERCEL_GIT_COMMIT_SHA") or "")[:7],
         "supabase_enabled": is_supabase_enabled(),
+        "env_present": {
+            k: bool((os.environ.get(k) or "").strip())
+            for k in (
+                "GOOGLE_CLIENT_ID",
+                "OPENAI_API_KEY",
+                "DEEPGRAM_API_KEY",
+                "RAZORPAY_KEY_ID",
+                "RAZORPAY_KEY_SECRET",
+                "RAZORPAY_WEBHOOK_SECRET",
+                "SUPABASE_URL",
+                "SUPABASE_SECRET_KEY",
+            )
+        },
         "pyq_db_exists": (WEBAPP_DIR / "data" / "pyq_bank.db").is_file(),
         "imp_cache_exists": (WEBAPP_DIR / "data" / "imp_library_cache.json").is_file(),
         "static_exists": (STATIC_DIR / "index.html").is_file(),
