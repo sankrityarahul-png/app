@@ -86,6 +86,7 @@ from chalkboard_engine import (
     ENGINE_LABELS as CB_ENGINE_LABELS,
     build_chalkboard_html,
     generate_chalkboard_spec,
+    get_chalkboard_status,
     is_chalkboard_spec,
     render_chalkboard_mp4,
     spec_duration_seconds,
@@ -1136,7 +1137,22 @@ async def api_generate_spec(
             on_conflict="job_id",
         )
 
-    return {"job_id": job_id, "spec": spec, "meta": meta, "openai_usage": usage, "user": updated_user}
+    player_html: str | None = None
+    player_error: str | None = None
+    try:
+        player_html = build_chalkboard_html(spec, vendor_url="/static/chalkboard/vendor")
+    except Exception as ex:
+        player_error = f"{type(ex).__name__}: {ex}"
+
+    return {
+        "job_id": job_id,
+        "spec": spec,
+        "meta": meta,
+        "openai_usage": usage,
+        "user": updated_user,
+        "player_html": player_html,
+        "player_error": player_error,
+    }
 
 
 @app.post("/api/generate-concept")
@@ -1206,7 +1222,22 @@ def api_generate_concept(payload: GenerateConceptPayload, request: Request):
             upsert=True,
             on_conflict="job_id",
         )
-    return {"job_id": job_id, "spec": spec, "meta": meta, "openai_usage": usage, "user": updated_user}
+    player_html: str | None = None
+    player_error: str | None = None
+    try:
+        player_html = build_chalkboard_html(spec, vendor_url="/static/chalkboard/vendor")
+    except Exception as ex:
+        player_error = f"{type(ex).__name__}: {ex}"
+
+    return {
+        "job_id": job_id,
+        "spec": spec,
+        "meta": meta,
+        "openai_usage": usage,
+        "user": updated_user,
+        "player_html": player_html,
+        "player_error": player_error,
+    }
 
 
 def _render_worker(job_id: str, spec: dict[str, Any], use_tts: bool, voice_model: str) -> None:
@@ -1374,35 +1405,71 @@ def api_list_videos():
     return {"videos": _load_all_meta()}
 
 
-@app.get("/api/videos/{job_id}/spec")
-def api_get_spec(job_id: str):
+def _load_job_spec(job_id: str) -> dict[str, Any] | None:
+    """Load spec JSON from local disk first, falling back to Supabase sv_videos (safe for dict or str)."""
     job_dir = _validate_job_id(job_id)
     sp = job_dir / "spec.json"
     if sp.exists():
-        return json.loads(sp.read_text(encoding="utf-8"))
+        raw = json.loads(sp.read_text(encoding="utf-8"))
+        return raw if isinstance(raw, dict) else None
     if is_supabase_enabled():
-        vrow = sb_select_one("sv_videos", {"job_id": f"eq.{job_id}"}, columns="spec_json")
-        if vrow and vrow.get("spec_json"):
-            return json.loads(vrow["spec_json"])
+        last_err: Exception | None = None
+        for attempt in range(2):
+            try:
+                vrow = sb_select_one("sv_videos", {"job_id": f"eq.{job_id}"}, columns="spec_json")
+                if vrow and vrow.get("spec_json") is not None:
+                    raw = vrow["spec_json"]
+                    if isinstance(raw, dict):
+                        return raw
+                    if isinstance(raw, (bytes, bytearray)):
+                        raw = raw.decode("utf-8")
+                    if isinstance(raw, str) and raw.strip():
+                        parsed = json.loads(raw)
+                        return parsed if isinstance(parsed, dict) else None
+                return None
+            except Exception as ex:
+                last_err = ex
+                if attempt == 0:
+                    time.sleep(0.2)
+        if last_err is not None:
+            raise last_err
+    return None
+
+
+@app.get("/api/videos/{job_id}/spec")
+def api_get_spec(job_id: str):
+    spec = _load_job_spec(job_id)
+    if spec is not None:
+        return spec
     raise HTTPException(status_code=404, detail="Spec not found.")
 
 
 @app.get("/api/videos/{job_id}/player")
 def api_chalkboard_player(job_id: str):
     """Serve interactive Chalkboard Three.js/Canvas + KaTeX player for a saved job (local & Vercel)."""
-    job_dir = _validate_job_id(job_id)
-    spec: dict[str, Any] | None = None
-    sp = job_dir / "spec.json"
-    if sp.exists():
-        spec = json.loads(sp.read_text(encoding="utf-8"))
-    elif is_supabase_enabled():
-        vrow = sb_select_one("sv_videos", {"job_id": f"eq.{job_id}"}, columns="spec_json")
-        if vrow and vrow.get("spec_json"):
-            spec = json.loads(vrow["spec_json"])
-    if not spec or not is_chalkboard_spec(spec):
-        raise HTTPException(status_code=404, detail="Chalkboard scene not found for this job.")
-    html = build_chalkboard_html(spec, vendor_url="/static/chalkboard/vendor")
-    return HTMLResponse(content=html, headers={"Cache-Control": "no-cache, must-revalidate"})
+    import html as _html
+    import traceback as _tb
+
+    try:
+        spec = _load_job_spec(job_id)
+        if not spec or not is_chalkboard_spec(spec):
+            raise HTTPException(status_code=404, detail="Chalkboard scene not found for this job.")
+        html = build_chalkboard_html(spec, vendor_url="/static/chalkboard/vendor")
+        return HTMLResponse(content=html, headers={"Cache-Control": "no-cache, must-revalidate"})
+    except HTTPException:
+        raise
+    except Exception as ex:
+        _tb.print_exc()
+        err_msg = _html.escape(f"{type(ex).__name__}: {ex}")
+        err_html = (
+            "<!DOCTYPE html><html><body style='margin:0;background:#1C1C1C;color:#F5F0E8;"
+            "font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;"
+            "height:100vh;padding:24px;box-sizing:border-box;text-align:center;'>"
+            "<div><h3 style='color:#E07856;margin:0 0 8px;'>Could not load interactive scene</h3>"
+            f"<p style='color:#9A9384;font-size:13px;max-width:560px;margin:0;'>{err_msg}</p>"
+            "</div></body></html>"
+        )
+        return HTMLResponse(content=err_html, status_code=500, headers={"Cache-Control": "no-cache"})
 
 
 @app.post("/api/videos/{job_id}/render-mp4")
@@ -1501,6 +1568,7 @@ def api_health():
         "pyq_db_exists": (WEBAPP_DIR / "data" / "pyq_bank.db").is_file(),
         "imp_cache_exists": (WEBAPP_DIR / "data" / "imp_library_cache.json").is_file(),
         "static_exists": (STATIC_DIR / "index.html").is_file(),
+        "chalkboard": get_chalkboard_status(),
     }
 
 

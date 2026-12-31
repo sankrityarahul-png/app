@@ -309,13 +309,38 @@ def generate_chalkboard_spec(
     return spec, usage
 
 
+def _resolve_chalkboard_dir() -> Path:
+    candidates = [
+        CHALKBOARD_DIR,
+        Path.cwd() / "webapp" / "static" / "chalkboard",
+        Path("/var/task/webapp/static/chalkboard"),
+    ]
+    for p in candidates:
+        if p.is_dir() and (p / "motor.html").is_file():
+            return p
+    return CHALKBOARD_DIR
+
+
+def get_chalkboard_status() -> dict[str, Any]:
+    cb_dir = _resolve_chalkboard_dir()
+    tmpl_files = sorted(p.name for p in cb_dir.glob("*.html")) if cb_dir.is_dir() else []
+    return {
+        "dir_exists": cb_dir.is_dir(),
+        "templates_count": len(tmpl_files),
+        "templates": tmpl_files,
+        "vendor_three_exists": (cb_dir / "vendor" / "three.min.js").is_file(),
+        "vendor_katex_exists": (cb_dir / "vendor" / "katex" / "katex.min.js").is_file(),
+    }
+
+
 def build_chalkboard_html(spec: dict[str, Any], vendor_url: str = "/static/chalkboard/vendor") -> str:
     """Build self-contained interactive Chalkboard HTML from a spec."""
     engine = str(spec.get("engine") or "generic")
     tmpl_name, _ = TEMPLATES.get(engine, TEMPLATES["generic"])
-    tmpl_path = CHALKBOARD_DIR / tmpl_name
+    cb_dir = _resolve_chalkboard_dir()
+    tmpl_path = cb_dir / tmpl_name
     if not tmpl_path.is_file():
-        raise FileNotFoundError(f"Chalkboard template not found: {tmpl_path}")
+        raise FileNotFoundError(f"Chalkboard template not found: {tmpl_name} (checked {cb_dir})")
     html = tmpl_path.read_text(encoding="utf-8")
     vurl = vendor_url.rstrip("/")
     html = html.replace('href="vendor/', f'href="{vurl}/')

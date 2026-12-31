@@ -1288,7 +1288,46 @@ function renderDetailedSolution(spec) {
   }
 }
 
-function setChalkboardViewMode(mode, jobId, hasVideo) {
+const CB_TEMPLATE_MAP = {
+  generic: "player.html",
+  dc_motor_3d: "motor.html",
+  ac_generator_3d: "ac_template.html",
+  ac_home_split_3d: "ac_home_template.html",
+  darwin_natural_selection: "evolution_template.html",
+  bike_4stroke_engine_3d: "bike_engine_template.html",
+};
+
+const _cbTemplateCache = {};
+
+async function buildChalkboardHtmlClient(spec) {
+  const engine = String((spec && spec.engine) || "generic");
+  const tmpl = CB_TEMPLATE_MAP[engine] || "player.html";
+  if (!_cbTemplateCache[tmpl]) {
+    const res = await fetch(`/static/chalkboard/${tmpl}`, { cache: "no-cache" });
+    if (!res.ok) throw new Error(`Template ${tmpl} HTTP ${res.status}`);
+    _cbTemplateCache[tmpl] = await res.text();
+  }
+  const vurl = "/static/chalkboard/vendor";
+  let html = _cbTemplateCache[tmpl]
+    .replaceAll('href="vendor/', `href="${vurl}/`)
+    .replaceAll('src="vendor/', `src="${vurl}/`);
+  const safeJson = JSON.stringify(spec).replace(/<\//g, "<\\/");
+  const inject = `<script>window.__SPEC = ${safeJson};</script>\n`;
+  const mThree = `<script src="${vurl}/three.min.js">`;
+  const mKatex = `<script src="${vurl}/katex/katex.min.js">`;
+  if (html.includes(mThree)) return html.replace(mThree, inject + mThree);
+  if (html.includes(mKatex)) return html.replace(mKatex, inject + mKatex);
+  return html.replace("</head>", inject + "</head>");
+}
+
+function _applyFrameHtml(frame, html, jobId) {
+  frame.removeAttribute("src");
+  frame.srcdoc = html;
+  frame.dataset.job = jobId || "";
+  frame.dataset.src = "";
+}
+
+function setChalkboardViewMode(mode, jobId, hasVideo, spec = null, playerHtml = null) {
   const frame = $("chalkboardFrame");
   const vid = $("chalkboardVideo");
   const tabHtml = $("cbTabHtml");
@@ -1297,6 +1336,7 @@ function setChalkboardViewMode(mode, jobId, hasVideo) {
   if (tabMp4) tabMp4.classList.toggle("active", mode === "mp4");
   if (mode === "mp4" && hasVideo) {
     frame.classList.add("hidden");
+    frame.removeAttribute("srcdoc");
     frame.src = "about:blank";
     frame.dataset.src = "";
     vid.classList.remove("hidden");
@@ -1306,18 +1346,43 @@ function setChalkboardViewMode(mode, jobId, hasVideo) {
       vid.dataset.src = vUrl;
       vid.load();
     }
-  } else {
-    vid.pause();
-    vid.classList.add("hidden");
-    frame.classList.remove("hidden");
-    const pUrl = `/api/videos/${encodeURIComponent(jobId)}/player?v=${Date.now()}`;
-    if (!frame.dataset.job || frame.dataset.job !== jobId) {
-      frame.src = pUrl;
-      frame.dataset.job = jobId;
-      frame.dataset.src = pUrl;
-    } else if (frame.src === "about:blank") {
-      frame.src = frame.dataset.src || pUrl;
-    }
+    return;
+  }
+  vid.pause();
+  vid.classList.add("hidden");
+  frame.classList.remove("hidden");
+
+  const htmlReady = playerHtml || (state.currentJobId === jobId ? state.currentPlayerHtml : null);
+  if (htmlReady) {
+    _applyFrameHtml(frame, htmlReady, jobId);
+    return;
+  }
+  const activeSpec = spec || (state.currentJobId === jobId ? state.currentSpec : null);
+  if (activeSpec && Array.isArray(activeSpec.steps) && activeSpec.steps.length > 0) {
+    buildChalkboardHtmlClient(activeSpec)
+      .then((built) => {
+        if (state.currentJobId === jobId) {
+          state.currentPlayerHtml = built;
+          _applyFrameHtml(frame, built, jobId);
+        }
+      })
+      .catch(() => {
+        frame.removeAttribute("srcdoc");
+        const pUrl = `/api/videos/${encodeURIComponent(jobId)}/player?v=${Date.now()}`;
+        frame.src = pUrl;
+        frame.dataset.job = jobId;
+        frame.dataset.src = pUrl;
+      });
+    return;
+  }
+  frame.removeAttribute("srcdoc");
+  const pUrl = `/api/videos/${encodeURIComponent(jobId)}/player?v=${Date.now()}`;
+  if (!frame.dataset.job || frame.dataset.job !== jobId) {
+    frame.src = pUrl;
+    frame.dataset.job = jobId;
+    frame.dataset.src = pUrl;
+  } else if (frame.src === "about:blank") {
+    frame.src = frame.dataset.src || pUrl;
   }
 }
 
@@ -1349,9 +1414,10 @@ async function exportCurrentChalkboardMp4(jobId) {
   }
 }
 
-async function showPlayer(jobId, meta, specOverride = null) {
+async function showPlayer(jobId, meta, specOverride = null, playerHtmlOverride = null) {
   state.currentJobId = jobId;
   state.currentMeta = meta || {};
+  state.currentPlayerHtml = playerHtmlOverride || null;
   $("workspaceEmpty").classList.add("hidden");
   $("workspaceActive").classList.remove("hidden");
   $("playerWrap").classList.remove("hidden");
@@ -1386,13 +1452,14 @@ async function showPlayer(jobId, meta, specOverride = null) {
       } else {
         $("btnDownload").classList.add("hidden");
       }
-      setChalkboardViewMode(hasVid ? "mp4" : "html", jobId, hasVid);
+      setChalkboardViewMode(hasVid ? "mp4" : "html", jobId, hasVid, spec, playerHtmlOverride);
       renderDetailedSolution(spec);
       return;
     }
 
     // Legacy scenes-based video fallback
     $("chalkboardFrame").classList.add("hidden");
+    $("chalkboardFrame").removeAttribute("srcdoc");
     $("chalkboardFrame").src = "about:blank";
     $("chalkboardFrame").dataset.job = "";
     $("chalkboardFrame").dataset.src = "";
@@ -1491,7 +1558,7 @@ async function generateSpec() {
       openai_usage: data.openai_usage,
       render: { duration_seconds: data.spec.target_duration_sec || secs },
     };
-    await showPlayer(data.job_id, meta, data.spec);
+    await showPlayer(data.job_id, meta, data.spec, data.player_html || null);
     if (wantMp4) {
       await exportCurrentChalkboardMp4(data.job_id);
     } else {
@@ -1700,7 +1767,7 @@ function wireEvents() {
     }
   });
   if ($("cbTabHtml")) $("cbTabHtml").addEventListener("click", () => {
-    if (state.currentJobId) setChalkboardViewMode("html", state.currentJobId, Boolean(state.currentMeta?.has_video));
+    if (state.currentJobId) setChalkboardViewMode("html", state.currentJobId, Boolean(state.currentMeta?.has_video), state.currentSpec, state.currentPlayerHtml);
   });
   if ($("cbTabMp4")) $("cbTabMp4").addEventListener("click", () => {
     if (state.currentJobId && state.currentMeta?.has_video) setChalkboardViewMode("mp4", state.currentJobId, true);
