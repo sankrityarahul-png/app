@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Darwin's Theory of Evolution — Chalkboard</title>
+<link rel="stylesheet" href="vendor/katex/katex.min.css" />
+<style>
+  :root {
+    --bg: #1C1C1C;
+    --bg-subtle: #252525;
+    --grid: #2E2E2E;
+    --focus-primary: #E8D44D;
+    --focus-secondary: #6EC6E8;
+    --context-muted: #9A9384;
+    --accent-warm: #E07856;
+    --accent-cool: #7BD3F7;
+    --accent-meta: #B49FE3;
+    --body: #F5F0E8;
+    --stroke-muted: #8A8476;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; background: #111; color: var(--body);
+    font-family: "KaTeX_Main", "Cambria", "Georgia", serif;
+    overflow: hidden; display: flex; align-items: center; justify-content: center;
+  }
+  #stage {
+    position: relative; flex: 0 0 1280px; width: 1280px; height: 720px; background: var(--bg);
+    overflow: hidden; box-shadow: 0 24px 80px rgba(0,0,0,0.65); transform-origin: center center;
+  }
+  body.export #stage { box-shadow: none; }
+
+  #header {
+    position: absolute; left: 48px; right: 48px; top: 20px; height: 62px;
+    display: flex; align-items: baseline; justify-content: space-between; gap: 20px;
+    border-bottom: 1.5px solid var(--grid); padding-bottom: 10px; z-index: 20;
+  }
+  #title { font-size: 33px; font-weight: 400; color: var(--body); white-space: nowrap; }
+  #subtitle {
+    font-size: 13px; color: var(--context-muted); letter-spacing: 0.08em;
+    text-transform: uppercase; white-space: nowrap; flex-shrink: 0;
+  }
+
+  #main {
+    position: absolute; left: 28px; right: 34px; top: 96px; bottom: 34px;
+    display: flex; gap: 18px;
+  }
+  body.export #main { bottom: 24px; }
+
+  #left-zone {
+    position: relative; flex: 0 0 740px; height: 100%;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  #eco-wrap {
+    position: relative; width: 740px; height: 404px;
+    border-radius: 10px; border: 1.5px solid var(--grid); overflow: hidden;
+    background: #171d1a;
+  }
+  #eco-canvas { width: 740px; height: 404px; display: block; }
+  #gen-pill {
+    position: absolute; left: 12px; top: 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 13px; font-weight: 700; color: var(--focus-primary);
+    background: rgba(28,28,28,0.86); border: 1px solid rgba(232,212,77,0.38);
+    border-radius: 999px; padding: 4px 12px;
+  }
+  #env-pill {
+    position: absolute; right: 12px; top: 10px;
+    font-family: ui-sans-serif, system-ui, sans-serif;
+    font-size: 12px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
+    padding: 4px 11px; border-radius: 999px;
+    background: rgba(28,28,28,0.86); border: 1px solid var(--grid); color: var(--accent-cool);
+  }
+  #env-pill.drought { color: #E07856; border-color: rgba(224,120,86,0.45); }
+
+  #hist-wrap {
+    position: relative; width: 740px; height: 174px;
+    background: var(--bg-subtle); border: 1.5px solid var(--grid); border-radius: 10px; overflow: hidden;
+  }
+  #hist-canvas { width: 740px; height: 174px; display: block; }
+  #hist-label {
+    position: absolute; left: 14px; top: 8px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px; color: var(--context-muted);
+  }
+  #hud {
+    position: absolute; right: 14px; top: 8px;
+    display: flex; gap: 12px; align-items: center;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px; color: var(--context-muted);
+  }
+  #hud .val { color: var(--focus-primary); font-weight: 700; }
+
+  #right-zone {
+    flex: 1; min-width: 0; height: 100%;
+    display: flex; flex-direction: column; justify-content: flex-start;
+    padding: 14px 8px 8px 4px; overflow: hidden;
+  }
+  #step-badge {
+    display: inline-block; align-self: flex-start;
+    font-family: ui-sans-serif, system-ui, sans-serif;
+    font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--bg); background: var(--focus-primary);
+    padding: 4px 10px; border-radius: 999px; font-weight: 700; margin-bottom: 12px;
+  }
+  #step-heading {
+    font-size: 27px; color: var(--body); line-height: 1.24;
+    margin-bottom: 18px; min-height: 66px;
+  }
+  #step-body { flex: 1; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .item-text { font-size: 20px; line-height: 1.44; color: var(--body); overflow-wrap: break-word; }
+  .item-note { font-size: 17px; line-height: 1.4; color: var(--context-muted); overflow-wrap: break-word; }
+  .item-eq {
+    font-size: 21px; text-align: center; color: var(--focus-primary);
+    padding: 13px 12px; border-radius: 10px;
+    background: var(--bg-subtle); border: 1.5px solid var(--grid);
+    max-width: 100%; overflow: hidden;
+  }
+  .item-eq.accent { border-color: var(--focus-primary); box-shadow: 0 0 22px rgba(232,212,77,0.12); }
+
+  #progress-bar {
+    position: absolute; left: 48px; right: 48px; bottom: 10px; height: 3px;
+    background: var(--grid); border-radius: 2px; overflow: hidden;
+  }
+  #progress-fill { height: 100%; width: 0%; background: var(--focus-primary); }
+  #controls {
+    position: absolute; left: 36px; right: 36px; bottom: 6px; height: 28px;
+    display: flex; align-items: center; gap: 12px;
+    font-family: ui-sans-serif, system-ui, sans-serif; font-size: 12px; color: var(--context-muted);
+  }
+  body.export #controls { display: none; }
+  #play-btn {
+    background: var(--bg-subtle); border: 1px solid var(--stroke-muted); color: var(--body);
+    border-radius: 6px; padding: 3px 10px; cursor: pointer;
+  }
+  #scrubber { flex: 1; accent-color: var(--focus-primary); }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="header">
+    <div id="title"></div>
+    <div id="subtitle"></div>
+  </div>
+  <div id="main">
+    <div id="left-zone">
+      <div id="eco-wrap">
+        <canvas id="eco-canvas" width="740" height="404"></canvas>
+        <div id="gen-pill">Generation 1</div>
+        <div id="env-pill">Abundant Soft Seeds</div>
+      </div>
+      <div id="hist-wrap">
+        <canvas id="hist-canvas" width="740" height="174"></canvas>
+        <div id="hist-label">Beak-Size Distribution across Population</div>
+        <div id="hud">
+          <span>Mean &mu;: <span class="val" id="hud-mean">5.0</span></span>
+          <span>Adapted: <span class="val" id="hud-adapt">35%</span></span>
+        </div>
+      </div>
+    </div>
+    <div id="right-zone">
+      <div id="step-badge"></div>
+      <div id="step-heading"></div>
+      <div id="step-body"></div>
+    </div>
+  </div>
+  <div id="progress-bar"><div id="progress-fill"></div></div>
+  <div id="controls">
+    <button id="play-btn">Pause</button>
+    <input id="scrubber" type="range" min="0" max="35" step="0.01" value="0" />
+    <span id="time-label">0:00 / 0:35</span>
+  </div>
+</div>
+
+<script src="vendor/katex/katex.min.js"></script>
+<script>
+(() => {
+  const SPEC = window.__SPEC || {
+    title: "Darwin's Theory of Evolution",
+    subtitle: "Biology · Natural Selection",
+    params: { trait_label: "Beak Size", env_shift_label: "Drought: Hard Seeds Only" },
+    steps: [{ badge: "Step 1 of 5", heading: "Variation exists in populations", duration: 7, items: [] }],
+  };
+  const isExport = new URLSearchParams(location.search).get("export") === "1";
+  if (isExport) document.body.classList.add("export");
+  const stage = document.getElementById("stage");
+  function fit() {
+    if (isExport) { stage.style.transform = "none"; return; }
+    stage.style.transform = `scale(${Math.min(window.innerWidth / 1280, window.innerHeight / 720)})`;
+  }
+  window.addEventListener("resize", fit); fit();
+
+  document.getElementById("title").textContent = SPEC.title || "Darwin's Theory of Evolution";
+  document.getElementById("subtitle").textContent = SPEC.subtitle || "Biology · Natural Selection";
+  const envShiftTxt = SPEC.params?.env_shift_label || "Drought: Hard Seeds Only";
+  const STEPS = SPEC.steps || [];
+  let acc = 0;
+  const stepStarts = STEPS.map((s) => { const st = acc; acc += Math.max(2, Number(s.duration || 7)); return st; });
+  const TOTAL_DURATION = Math.max(5, acc);
+  window.__TOTAL_DURATION = TOTAL_DURATION;
+  document.getElementById("scrubber").max = TOTAL_DURATION.toFixed(2);
+
+  function renderMixed(el, text) {
+    el.innerHTML = "";
+    const parts = String(text ?? "").split(/(\$[^$]+\$)/g);
+    for (const part of parts) {
+      if (!part) continue;
+      if (part.startsWith("$") && part.endsWith("$") && part.length >= 2) {
+        const sp = document.createElement("span");
+        try { katex.render(part.slice(1, -1), sp, { throwOnError: false }); }
+        catch { sp.textContent = part; }
+        el.appendChild(sp);
+      } else {
+        for (const bp of part.split(/(\*\*[^*]+\*\*)/g)) {
+          if (bp.startsWith("**") && bp.endsWith("**")) {
+            const b = document.createElement("b"); b.textContent = bp.slice(2, -2); el.appendChild(b);
+          } else el.appendChild(document.createTextNode(bp));
+        }
+      }
+    }
+  }
+  function buildStepDOM(idx) {
+    const s = STEPS[idx];
+    document.getElementById("step-badge").textContent = s.badge || `Step ${idx + 1} of ${STEPS.length}`;
+    document.getElementById("step-heading").textContent = s.heading || "";
+    const body = document.getElementById("step-body");
+    body.innerHTML = "";
+    const els = [];
+    for (const item of s.items || []) {
+      const div = document.createElement("div");
+      if (item.kind === "eq") {
+        div.className = "item-eq" + (item.accent ? " accent" : "");
+        try { katex.render(String(item.tex || "").replace(/^\$+|\$+$/g, ""), div, { throwOnError: false }); }
+        catch { div.textContent = item.tex || ""; }
+      } else if (item.kind === "note") {
+        div.className = "item-note"; renderMixed(div, item.tex || "");
+      } else {
+        div.className = "item-text"; renderMixed(div, item.tex || "");
+      }
+      body.appendChild(div); els.push(div);
+    }
+    return els;
+  }
+
+  // Deterministic PRNG (mulberry32) so parallel workers render identical creatures every frame!
+  function mulberry32(seed) {
+    return function() {
+      let t = seed += 0x6D2B79F5;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const rng = mulberry32(1859); // Origin of Species year!
+
+  // Build deterministic creature traits across 5 evolutionary stages (36 finches)
+  const N = 36;
+  const creatures = [];
+  for (let i = 0; i < N; i++) {
+    // Gaussian-ish trait in [0, 1] centered at 0.42 initially (varied small/medium/large beaks)
+    const u1 = rng(), u2 = rng(), u3 = rng();
+    const initTrait = Math.max(0.05, Math.min(0.95, 0.42 + (u1 + u2 + u3 - 1.5) * 0.44));
+    // Evolved trait after many generations (shifted high around 0.78!)
+    const evolvedTrait = Math.max(0.42, Math.min(0.96, 0.76 + (rng() + rng() - 1.0) * 0.24));
+    creatures.push({
+      bx: 72 + rng() * 596,
+      by: 82 + rng() * 255,
+      vx: (rng() - 0.5) * 34,
+      vy: (rng() - 0.5) * 20,
+      phase: rng() * Math.PI * 2,
+      initTrait,
+      evolvedTrait,
+    });
+  }
+
+  // Build scattered seeds (soft cyan-green vs hard golden-brown nuts!)
+  const seeds = [];
+  for (let i = 0; i < 42; i++) {
+    seeds.push({
+      x: 42 + rng() * 656,
+      y: 66 + rng() * 296,
+      hard: i >= 22, // 22 soft seeds disappear during drought, 20 hard seeds remain!
+    });
+  }
+
+  // Smooth color interpolation for beak size: small (sky blue) -> medium (lavender) -> large/adapted (chalk yellow!)
+  function traitColor(tr) {
+    if (tr < 0.5) {
+      const f = tr * 2;
+      const r = Math.round(110 + (180 - 110) * f);
+      const g = Math.round(198 + (159 - 198) * f);
+      const b = Math.round(232 + (227 - 232) * f);
+      return `rgb(${r},${g},${b})`;
+    }
+    const f = (tr - 0.5) * 2;
+    const r = Math.round(180 + (232 - 180) * f);
+    const g = Math.round(159 + (212 - 159) * f);
+    const b = Math.round(227 + (77 - 227) * f);
+    return `rgb(${r},${g},${b})`;
+  }
+
+  function drawFinch(ctx, x, y, tr, angle, alpha, halo, flap) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    const col = traitColor(tr);
+    const bodyR = 10 + tr * 4.5;
+    const beakLen = 8 + tr * 17;
+    const beakHalfH = 3.2 + tr * 5.2;
+
+    if (halo > 0.01) {
+      ctx.strokeStyle = `rgba(232, 212, 77, ${(halo * 0.72).toFixed(2)})`;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(0, 0, bodyR + 7, 0, Math.PI * 2); ctx.stroke();
+    }
+
+    // Subtle wing flap
+    ctx.fillStyle = "rgba(255,255,255,0.16)";
+    ctx.beginPath();
+    ctx.ellipse(-3, -bodyR * (0.45 + 0.16 * flap), bodyR * 0.7, bodyR * 0.35, -0.35, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Body
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, bodyR * 1.15, bodyR * 0.85, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Tail
+    ctx.beginPath();
+    ctx.moveTo(-bodyR * 0.95, 0);
+    ctx.lineTo(-bodyR * 1.65, -4);
+    ctx.lineTo(-bodyR * 1.65, 4);
+    ctx.closePath();
+    ctx.fill();
+
+    // Beak — THE KEY VISIBLE TRAIT!
+    ctx.fillStyle = tr > 0.62 ? "#F5E27A" : "#D6CFC0";
+    ctx.beginPath();
+    ctx.moveTo(bodyR * 0.92, -beakHalfH * 0.75);
+    ctx.lineTo(bodyR * 0.92 + beakLen, 0);
+    ctx.lineTo(bodyR * 0.92, beakHalfH * 0.75);
+    ctx.closePath();
+    ctx.fill();
+
+    // Eye
+    ctx.fillStyle = "#1C1C1C";
+    ctx.beginPath(); ctx.arc(bodyR * 0.55, -bodyR * 0.25, 2.2, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  const ecoCtx = document.getElementById("eco-canvas").getContext("2d");
+  const histCtx = document.getElementById("hist-canvas").getContext("2d");
+
+  function gaussian(x, mu, sigma) {
+    const z = (x - mu) / sigma;
+    return Math.exp(-0.5 * z * z);
+  }
+
+  function drawHistogram(mean, sigma, survFrac, shiftFrac, alphaMul) {
+    const hw = 740, hh = 174;
+    histCtx.clearRect(0, 0, hw, hh);
+    const padL = 48, padR = 30, padT = 36, padB = 34;
+    const gw = hw - padL - padR, gh = hh - padT - padB;
+
+    // Baseline
+    histCtx.strokeStyle = "#3b3b3b"; histCtx.lineWidth = 1.5;
+    histCtx.beginPath(); histCtx.moveTo(padL, padT + gh); histCtx.lineTo(hw - padR, padT + gh); histCtx.stroke();
+
+    // Ghost initial distribution once evolution shifts it!
+    if (shiftFrac > 0.05) {
+      histCtx.strokeStyle = "rgba(110,198,232,0.34)";
+      histCtx.setLineDash([5, 4]); histCtx.lineWidth = 2;
+      histCtx.beginPath();
+      for (let i = 0; i <= 80; i++) {
+        const u = i / 80;
+        const x = padL + u * gw;
+        const y = padT + gh - gaussian(u, 0.42, 0.19) * gh * 0.85;
+        if (i === 0) histCtx.moveTo(x, y); else histCtx.lineTo(x, y);
+      }
+      histCtx.stroke(); histCtx.setLineDash([]);
+    }
+
+    // 10 live histogram bins colored by trait
+    const bins = 10;
+    const bw = gw / bins;
+    for (let i = 0; i < bins; i++) {
+      const center = (i + 0.5) / bins;
+      const hFrac = gaussian(center, mean, sigma);
+      const bh = hFrac * gh * 0.88 * alphaMul;
+      const bx = padL + i * bw + 4;
+      const by = padT + gh - bh;
+      histCtx.fillStyle = traitColor(center);
+      histCtx.globalAlpha = survFrac > 0.1 && center < 0.52 ? 0.35 : 0.86;
+      histCtx.fillRect(bx, by, bw - 8, bh);
+      histCtx.globalAlpha = 1;
+    }
+
+    // Smooth bell curve outline over bins
+    histCtx.strokeStyle = "#F5F0E8"; histCtx.lineWidth = 2.2;
+    histCtx.beginPath();
+    for (let i = 0; i <= 80; i++) {
+      const u = i / 80;
+      const x = padL + u * gw;
+      const y = padT + gh - gaussian(u, mean, sigma) * gh * 0.88 * alphaMul;
+      if (i === 0) histCtx.moveTo(x, y); else histCtx.lineTo(x, y);
+    }
+    histCtx.stroke();
+
+    // Mean vertical marker
+    const mx = padL + mean * gw;
+    histCtx.strokeStyle = "#E8D44D"; histCtx.lineWidth = 2; histCtx.setLineDash([4, 3]);
+    histCtx.beginPath(); histCtx.moveTo(mx, padT + 2); histCtx.lineTo(mx, padT + gh); histCtx.stroke();
+    histCtx.setLineDash([]);
+
+    // Axis ticks
+    histCtx.fillStyle = "#9A9384"; histCtx.font = "12px ui-sans-serif, system-ui, sans-serif";
+    histCtx.textAlign = "left"; histCtx.fillText("Small beak", padL, hh - 10);
+    histCtx.textAlign = "center"; histCtx.fillText("Medium", padL + gw / 2, hh - 10);
+    histCtx.textAlign = "right"; histCtx.fillText("Large beak (adapted)", hw - padR, hh - 10);
+  }
+
+  const easeOut = (x) => 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3);
+  const clamp = (x) => Math.max(0, Math.min(1, x));
+  let activeIdx = -1, activeEls = [], curTime = 0, playing = !isExport, lastTs = null;
+
+  function setFrameTime(tSec) {
+    curTime = Math.max(0, Math.min(TOTAL_DURATION, Number(tSec) || 0));
+    document.getElementById("progress-fill").style.width = `${(curTime / TOTAL_DURATION * 100).toFixed(2)}%`;
+    document.getElementById("scrubber").value = curTime.toFixed(2);
+    const fmt = (s) => `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,"0")}`;
+    document.getElementById("time-label").textContent = `${fmt(curTime)} / ${fmt(TOTAL_DURATION)}`;
+
+    let sIdx = 0;
+    for (let i = 0; i < stepStarts.length; i++) if (curTime >= stepStarts[i]) sIdx = i;
+    if (sIdx !== activeIdx) { activeIdx = sIdx; activeEls = buildStepDOM(sIdx); }
+    const localT = curTime - stepStarts[sIdx];
+    activeEls.forEach((el, i) => {
+      const a = easeOut((localT - i * 0.4) / 0.45);
+      el.style.opacity = a.toFixed(3);
+      el.style.transform = `translateY(${((1 - a) * 10).toFixed(1)}px)`;
+    });
+
+    // Evolutionary timeline curves across the 5 steps!
+    const p = curTime / TOTAL_DURATION;
+    const drought = clamp((p - 0.19) / 0.12);               // Step 2: drought hits!
+    const selection = clamp((p - 0.36) / 0.16);             // Step 3: small-beak finches decline
+    const inherit = clamp((p - 0.56) / 0.22);               // Step 4: offspring inherit large beak!
+    const adaptFinal = clamp((p - 0.78) / 0.18);            // Step 5: adapted population thrives
+
+    const gen = p < 0.2 ? 1 : p < 0.4 ? Math.round(1 + (p - 0.2) * 10) : p < 0.6 ? Math.round(3 + (p - 0.4) * 20) : Math.round(7 + (p - 0.6) * 58);
+    document.getElementById("gen-pill").textContent = `Generation ${gen}`;
+    const envPill = document.getElementById("env-pill");
+    if (drought > 0.3) { envPill.textContent = envShiftTxt; envPill.className = "drought"; }
+    else { envPill.textContent = "Abundant Soft & Hard Seeds"; envPill.className = ""; }
+
+    // Background shifts subtly from lush island green-teal -> dry drought amber-charcoal
+    const rBg = Math.round(23 + 22 * drought);
+    const gBg = Math.round(31 + 2 * drought);
+    const bBg = Math.round(28 - 4 * drought);
+    ecoCtx.fillStyle = `rgb(${rBg},${gBg},${bBg})`;
+    ecoCtx.fillRect(0, 0, 740, 404);
+
+    // Subtle habitat grid
+    ecoCtx.strokeStyle = "rgba(255,255,255,0.035)"; ecoCtx.lineWidth = 1;
+    for (let x = 0; x < 740; x += 60) { ecoCtx.beginPath(); ecoCtx.moveTo(x, 0); ecoCtx.lineTo(x, 404); ecoCtx.stroke(); }
+    for (let y = 0; y < 404; y += 60) { ecoCtx.beginPath(); ecoCtx.moveTo(0, y); ecoCtx.lineTo(740, y); ecoCtx.stroke(); }
+
+    // Draw seeds (soft cyan-green vanish during drought; hard amber nuts stay!)
+    for (const sd of seeds) {
+      if (!sd.hard && drought >= 0.99) continue;
+      ecoCtx.save();
+      ecoCtx.globalAlpha = sd.hard ? 0.85 : (1 - drought) * 0.72;
+      ecoCtx.fillStyle = sd.hard ? "#C99A4E" : "#77C49B";
+      ecoCtx.beginPath();
+      ecoCtx.arc(sd.x, sd.y, sd.hard ? 5.2 : 3.2, 0, Math.PI * 2);
+      ecoCtx.fill();
+      ecoCtx.restore();
+    }
+
+    // Draw finches with smooth wandering motion, trait shift & survival filter!
+    let adaptedCount = 0;
+    let sumT = 0;
+    let liveWeight = 0;
+    for (const c of creatures) {
+      const tr = c.initTrait + (c.evolvedTrait - c.initTrait) * inherit;
+      const isSmall = c.initTrait < 0.56;
+      // During Step 3, small-beak birds fade out (struggle to crack hard seeds); in Step 4/5 new adapted offspring refill!
+      let alpha = 1.0;
+      if (isSmall && selection > 0) {
+        alpha = Math.max(0.14, 1.0 - selection * 0.86) + inherit * 0.86;
+      }
+      alpha = Math.min(1.0, alpha);
+      const halo = (selection > 0.2 && tr >= 0.62) ? Math.min(1, selection * 1.2) : 0;
+
+      const x = 50 + (((c.bx + Math.sin(curTime * 0.7 + c.phase) * 28 + c.vx * curTime * 0.22) % 640) + 640) % 640;
+      const y = 66 + (((c.by + Math.cos(curTime * 0.6 + c.phase) * 20 + c.vy * curTime * 0.22) % 288) + 288) % 288;
+      const dx = Math.cos(curTime * 0.7 + c.phase) * 18 + c.vx * 0.22;
+      const angle = Math.max(-0.28, Math.min(0.28, Math.sin(curTime * 1.2 + c.phase) * 0.14)) + (dx < 0 ? 0 : 0);
+      const flap = Math.sin(curTime * 7.5 + c.phase);
+
+      drawFinch(ecoCtx, x, y, tr, angle, alpha, halo, flap);
+      sumT += tr * alpha; liveWeight += alpha;
+      if (tr >= 0.62) adaptedCount += alpha;
+    }
+
+    // Small legend inside ecosystem bottom-left
+    ecoCtx.fillStyle = "rgba(28,28,28,0.82)";
+    ecoCtx.fillRect(12, 368, 305, 24);
+    ecoCtx.font = "11px ui-sans-serif, system-ui, sans-serif";
+    ecoCtx.fillStyle = "#77C49B"; ecoCtx.fillText("\u25CF Soft seed", 22, 384);
+    ecoCtx.fillStyle = "#C99A4E"; ecoCtx.fillText("\u25CF Hard seed", 102, 384);
+    ecoCtx.fillStyle = "#6EC6E8"; ecoCtx.fillText("\u25CF Small beak", 184, 384);
+    ecoCtx.fillStyle = "#E8D44D"; ecoCtx.fillText("\u25CF Large beak", 262, 384);
+
+    const mean = liveWeight > 0 ? sumT / liveWeight : 0.42;
+    const sigma = 0.19 - 0.055 * inherit;
+    drawHistogram(mean, sigma, selection * (1 - inherit), inherit, 0.92 + 0.08 * adaptFinal);
+
+    document.getElementById("hud-mean").textContent = (mean * 10).toFixed(1) + " mm";
+    document.getElementById("hud-adapt").textContent = `${Math.round((adaptedCount / Math.max(1, liveWeight)) * 100)}%`;
+    return true;
+  }
+
+  function raf(ts) {
+    if (!isExport && playing) {
+      if (lastTs != null) {
+        curTime += (ts - lastTs) / 1000;
+        if (curTime >= TOTAL_DURATION) curTime = 0;
+        setFrameTime(curTime);
+      }
+      lastTs = ts;
+    } else lastTs = null;
+    requestAnimationFrame(raf);
+  }
+  document.getElementById("play-btn").addEventListener("click", (e) => {
+    playing = !playing; e.target.textContent = playing ? "Pause" : "Play";
+  });
+  document.getElementById("scrubber").addEventListener("input", (e) => {
+    playing = false; document.getElementById("play-btn").textContent = "Play";
+    setFrameTime(parseFloat(e.target.value));
+  });
+
+  window.__READY = false;
+  window.__setFrameTime = setFrameTime;
+  setFrameTime(0);
+  document.fonts.ready.then(() => { window.__READY = true; });
+  requestAnimationFrame(raf);
+})();
+</script>
+</body>
+</html>

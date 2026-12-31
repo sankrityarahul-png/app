@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>How an Electric Motor Works — Chalkboard 3D</title>
+<link rel="stylesheet" href="vendor/katex/katex.min.css" />
+<style>
+  :root {
+    --bg: #1C1C1C;
+    --bg-subtle: #252525;
+    --grid: #2E2E2E;
+    --focus-primary: #E8D44D;
+    --focus-secondary: #6EC6E8;
+    --context-muted: #9A9384;
+    --accent-warm: #E07856;
+    --accent-cool: #7BD3F7;
+    --accent-meta: #B49FE3;
+    --copper: #D98A4E;
+    --copper-b: #E5A96F;
+    --body: #F5F0E8;
+    --stroke-muted: #8A8476;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%;
+    background: #111;
+    color: var(--body);
+    font-family: "KaTeX_Main", "Cambria", "Georgia", serif;
+    overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #stage {
+    position: relative;
+    flex: 0 0 1280px;
+    width: 1280px; height: 720px;
+    background: var(--bg);
+    overflow: hidden;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.65);
+    transform-origin: center center;
+  }
+  body.export #stage { box-shadow: none; }
+
+  #header {
+    position: absolute; left: 48px; right: 48px; top: 20px; height: 64px;
+    display: flex; align-items: baseline; justify-content: space-between; gap: 20px;
+    border-bottom: 1.5px solid var(--grid); padding-bottom: 10px; z-index: 20;
+  }
+  #title { font-size: 36px; font-weight: 400; color: var(--body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  #subtitle {
+    font-size: 14px; color: var(--context-muted);
+    letter-spacing: 0.08em; text-transform: uppercase;
+    white-space: nowrap; flex-shrink: 0;
+  }
+
+  #main {
+    position: absolute; left: 28px; right: 36px; top: 96px; bottom: 38px;
+    display: flex; gap: 16px;
+  }
+  body.export #main { bottom: 26px; }
+
+  #left-zone { position: relative; flex: 0 0 740px; height: 100%; overflow: hidden; }
+  #motor-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #overlay { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .tag3d {
+    position: absolute; transform: translate(-50%, -50%);
+    font-size: 18px; font-weight: 700; white-space: nowrap;
+    padding: 2px 7px; border-radius: 5px;
+    background: rgba(28, 28, 28, 0.80);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .tag-mag { font-size: 24px; padding: 3px 10px; }
+
+  /* Live mini telemetry pill in bottom-left of 3D view */
+  #hud {
+    position: absolute; left: 16px; bottom: 12px;
+    display: flex; gap: 12px; align-items: center;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 13px; color: var(--context-muted);
+    background: rgba(37, 37, 37, 0.85);
+    border: 1px solid var(--grid);
+    border-radius: 8px; padding: 6px 12px;
+  }
+  #hud .val { color: var(--focus-primary); font-weight: 700; }
+  #hud .flip { color: var(--accent-warm); font-weight: 700; }
+
+  #right-zone {
+    flex: 1; min-width: 0; height: 100%;
+    display: flex; flex-direction: column; justify-content: flex-start;
+    padding: 18px 14px 10px 6px;
+    overflow: hidden;
+  }
+  #step-badge {
+    display: inline-block; align-self: flex-start;
+    font-family: ui-sans-serif, system-ui, sans-serif;
+    font-size: 12px; letter-spacing: 0.09em; text-transform: uppercase;
+    color: var(--bg); background: var(--focus-primary);
+    padding: 4px 10px; border-radius: 999px; font-weight: 700;
+    margin-bottom: 14px;
+  }
+  #step-heading {
+    font-size: 29px; color: var(--body); line-height: 1.25;
+    margin-bottom: 20px; min-height: 70px;
+  }
+  #step-body {
+    flex: 1; display: flex; flex-direction: column; gap: 18px;
+    justify-content: flex-start;
+  }
+  .item-text { font-size: 21px; line-height: 1.45; color: var(--body); }
+  .item-eq {
+    font-size: 26px; text-align: center; color: var(--focus-primary);
+    padding: 14px 12px; border-radius: 10px;
+    background: var(--bg-subtle); border: 1.5px solid var(--grid);
+  }
+  .item-eq.accent { border-color: var(--focus-primary); box-shadow: 0 0 22px rgba(232,212,77,0.12); }
+  .item-legend {
+    display: flex; flex-direction: column; gap: 9px;
+    padding: 12px 14px; border-radius: 10px;
+    background: var(--bg-subtle); border: 1px solid var(--grid);
+    font-size: 17px;
+  }
+  .leg-row { display: flex; align-items: center; gap: 10px; }
+  .swatch { width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; }
+
+  #progress-bar {
+    position: absolute; left: 48px; right: 48px; bottom: 10px; height: 3px;
+    background: var(--grid); border-radius: 2px; overflow: hidden;
+  }
+  #progress-fill { height: 100%; width: 0%; background: var(--focus-primary); }
+
+  #controls {
+    position: absolute; left: 36px; right: 36px; bottom: 8px; height: 28px;
+    display: flex; align-items: center; gap: 12px;
+    font-family: ui-sans-serif, system-ui, sans-serif; font-size: 12px; color: var(--context-muted);
+  }
+  body.export #controls { display: none; }
+  #play-btn {
+    background: var(--bg-subtle); border: 1px solid var(--stroke-muted); color: var(--body);
+    border-radius: 6px; padding: 3px 10px; cursor: pointer;
+  }
+  #scrubber { flex: 1; accent-color: var(--focus-primary); }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="header">
+    <div id="title">How a DC Electric Motor Works</div>
+    <div id="subtitle">Electromagnetism &middot; 3D Explainer</div>
+  </div>
+  <div id="main">
+    <div id="left-zone">
+      <canvas id="motor-canvas"></canvas>
+      <div id="overlay"></div>
+      <div id="hud">
+        <span>Coil angle &theta;: <span class="val" id="hud-angle">0&deg;</span></span>
+        <span>Torque: <span class="val" id="hud-torque">100%</span></span>
+        <span id="hud-comm" class="flip"></span>
+      </div>
+    </div>
+    <div id="right-zone">
+      <div id="step-badge">Step 1 of 5</div>
+      <div id="step-heading"></div>
+      <div id="step-body"></div>
+    </div>
+  </div>
+  <div id="progress-bar"><div id="progress-fill"></div></div>
+  <div id="controls">
+    <button id="play-btn">Pause</button>
+    <input id="scrubber" type="range" min="0" max="36" step="0.01" value="0" />
+    <span id="time-label">0:00 / 0:36</span>
+  </div>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<script src="vendor/katex/katex.min.js"></script>
+<script>
+(() => {
+  const isExport = new URLSearchParams(location.search).get("export") === "1";
+  if (isExport) document.body.classList.add("export");
+  const stage = document.getElementById("stage");
+  function fit() {
+    if (isExport) { stage.style.transform = "none"; return; }
+    const s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    stage.style.transform = `scale(${s})`;
+  }
+  window.addEventListener("resize", fit);
+  fit();
+
+  const DEFAULT_SPEC = {
+    title: "How a DC Electric Motor Works",
+    subtitle: "Electromagnetism · 3D Explainer",
+    steps: [
+      {
+        start: 0, end: 7.0, badge: "Step 1 of 5", duration: 7.0,
+        heading: "Magnetic field + current loop",
+        blocks: [
+          { type: "text", html: "A <b>north</b> and <b>south</b> magnet create a steady magnetic field <b>B</b> from left to right." },
+          { type: "text", html: "A battery sends current <b>I</b> into the copper armature loop through stationary brushes." },
+          { type: "legend", rows: [
+            ["#7BD3F7", "Magnetic field lines (N → S)"],
+            ["#E8D44D", "Current / Lorentz force arrows"],
+            ["#D98A4E", "Spinning copper coil & commutator"],
+          ]},
+        ],
+      },
+      {
+        start: 7.0, end: 14.5, badge: "Step 2 of 5", duration: 7.5,
+        heading: "Opposite forces create torque",
+        blocks: [
+          { type: "eq", tex: "\\vec{F} = I\\,(\\vec{L} \\times \\vec{B})", accent: true },
+          { type: "text", html: "Current runs <b>out</b> on the left arm and <b>in</b> on the right arm." },
+          { type: "text", html: "By Fleming’s left-hand rule, the left side is pushed <b>up</b> and the right side <b>down</b> — spinning the loop clockwise." },
+        ],
+      },
+      {
+        start: 14.5, end: 21.5, badge: "Step 3 of 5", duration: 7.0,
+        heading: "Crossing the vertical dead spot",
+        blocks: [
+          { type: "eq", tex: "\\tau = N I A B \\cos\\theta", accent: false },
+          { type: "text", html: "As the coil turns vertical (<b>90°</b>), the lever arm shrinks and torque drops to zero." },
+          { type: "text", html: "Notice the commutator gap lining up with the brushes — <b>inertia</b> carries the loop past vertical." },
+        ],
+      },
+      {
+        start: 21.5, end: 29.0, badge: "Step 4 of 5", duration: 7.5,
+        heading: "The split-ring flips the current",
+        blocks: [
+          { type: "text", html: "Right after <b>90°</b>, the two copper half-rings swap brushes." },
+          { type: "text", html: "Current inside the orange &amp; purple arms <b>reverses direction</b> — so whichever arm is on the left is <i>always</i> pushed up." },
+          { type: "eq", tex: "\\begin{gathered}\\text{Same spin direction,}\\\\\\text{every half-turn}\\end{gathered}", accent: true },
+        ],
+      },
+      {
+        start: 29.0, end: 36.0, badge: "Step 5 of 5", duration: 7.0,
+        heading: "Continuous rotation = motor",
+        blocks: [
+          { type: "eq", tex: "\\text{Electrical Energy} \\longrightarrow \\text{Mechanical Energy}", accent: true },
+          { type: "text", html: "Repeating this flip twice per turn drives the shaft smoothly in one direction." },
+          { type: "text", html: "Real motors add many coils and curved poles to eliminate the torque dips completely." },
+        ],
+      },
+    ],
+  };
+
+  const SPEC = window.__SPEC || DEFAULT_SPEC;
+  document.getElementById("title").textContent = SPEC.title || DEFAULT_SPEC.title;
+  document.getElementById("subtitle").textContent = SPEC.subtitle || DEFAULT_SPEC.subtitle;
+
+  const rawSteps = (Array.isArray(SPEC.steps) && SPEC.steps.length > 0) ? SPEC.steps : DEFAULT_SPEC.steps;
+  let accDur = 0;
+  const STEPS = rawSteps.map((s, i) => {
+    const dur = Math.max(2, Number(s.duration ?? (s.end != null && s.start != null ? s.end - s.start : 7.0)));
+    const st = accDur;
+    accDur += dur;
+    return { ...s, start: st, end: accDur, duration: dur, badge: s.badge || `Step ${i + 1} of ${rawSteps.length}` };
+  });
+  const TOTAL_DURATION = Math.max(5, accDur);
+  window.__TOTAL_DURATION = TOTAL_DURATION;
+  document.getElementById("scrubber").max = TOTAL_DURATION.toFixed(2);
+
+  function renderMixed(el, text) {
+    el.innerHTML = "";
+    for (const part of String(text ?? "").split(/(\$[^$]+\$)/g)) {
+      if (!part) continue;
+      if (part.startsWith("$") && part.endsWith("$") && part.length >= 2) {
+        const sp = document.createElement("span");
+        try { katex.render(part.slice(1, -1), sp, { throwOnError: false }); }
+        catch { sp.textContent = part; }
+        el.appendChild(sp);
+      } else {
+        for (const bp of part.split(/(\*\*[^*]+\*\*)/g)) {
+          if (bp.startsWith("**") && bp.endsWith("**")) {
+            const b = document.createElement("b"); b.textContent = bp.slice(2, -2); el.appendChild(b);
+          } else el.appendChild(document.createTextNode(bp));
+        }
+      }
+    }
+  }
+
+  // Helper: render mixed prose / spec items with KaTeX equation blocks
+  function renderStep(idx) {
+    const s = STEPS[idx];
+    document.getElementById("step-badge").textContent = s.badge;
+    document.getElementById("step-heading").textContent = s.heading || "";
+    const body = document.getElementById("step-body");
+    body.innerHTML = "";
+    const els = [];
+    const list = s.blocks || s.items || [];
+    for (const b of list) {
+      const div = document.createElement("div");
+      const kind = b.type || b.kind || "text";
+      if (kind === "text") {
+        div.className = "item-text";
+        if (b.html != null) div.innerHTML = b.html;
+        else renderMixed(div, b.tex || "");
+      } else if (kind === "note") {
+        div.className = "item-text";
+        div.style.fontSize = "17px";
+        div.style.color = "#9A9384";
+        renderMixed(div, b.tex || "");
+      } else if (kind === "eq") {
+        div.className = "item-eq" + (b.accent ? " accent" : "");
+        const raw = String(b.tex || "").replace(/^\$+|\$+$/g, "");
+        katex.render(raw, div, { throwOnError: false, displayMode: false });
+      } else if (kind === "legend") {
+        div.className = "item-legend";
+        for (const [col, label] of b.rows || []) {
+          const row = document.createElement("div");
+          row.className = "leg-row";
+          row.innerHTML = `<span class="swatch" style="background:${col}"></span><span>${label}</span>`;
+          div.appendChild(row);
+        }
+      }
+      body.appendChild(div);
+      els.push(div);
+    }
+    return els;
+  }
+
+  // Three.js scene setup
+  const canvas = document.getElementById("motor-canvas");
+  const W = 740, H = 586;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1);
+  renderer.setSize(W, H, false);
+  renderer.setClearColor(0x1C1C1C, 1);
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x1C1C1C);
+
+  const camera = new THREE.PerspectiveCamera(36, W / H, 0.1, 100);
+  camera.position.set(2.2, 4.3, 10.6);
+  camera.lookAt(0, -0.1, 0.4);
+
+  // Soft studio lighting for tactile 3D look
+  scene.add(new THREE.AmbientLight(0xffffff, 0.62));
+  const key = new THREE.DirectionalLight(0xfff5e4, 0.95);
+  key.position.set(5, 8, 7);
+  scene.add(key);
+  const rim = new THREE.DirectionalLight(0x6EC6E8, 0.45);
+  rim.position.set(-6, 3, -5);
+  scene.add(rim);
+
+  // Subtle floor grid
+  const grid = new THREE.GridHelper(16, 16, 0x333333, 0x252525);
+  grid.position.y = -2.45;
+  scene.add(grid);
+
+  // Helper: thick arrow along unit dir
+  function makeArrow(len, color, shaftR = 0.055, headR = 0.15, headH = 0.36) {
+    const g = new THREE.Group();
+    const mat = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.35, roughness: 0.3 });
+    const shaftLen = Math.max(0.05, len - headH);
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(shaftR, shaftR, shaftLen, 14), mat);
+    shaft.position.y = shaftLen * 0.5;
+    const head = new THREE.Mesh(new THREE.ConeGeometry(headR, headH, 18), mat);
+    head.position.y = shaftLen + headH * 0.5;
+    g.add(shaft, head);
+    return g;
+  }
+
+  // Magnets: North (left, -X) and South (right, +X)
+  const matN = new THREE.MeshStandardMaterial({ color: 0xD96548, roughness: 0.42, metalness: 0.12 });
+  const matS = new THREE.MeshStandardMaterial({ color: 0x4E9BC2, roughness: 0.42, metalness: 0.12 });
+  const magGeo = new THREE.BoxGeometry(1.15, 2.55, 3.6);
+  const magN = new THREE.Mesh(magGeo, matN);
+  magN.position.set(-3.15, 0, -0.35);
+  const magS = new THREE.Mesh(magGeo, matS);
+  magS.position.set(3.15, 0, -0.35);
+  scene.add(magN, magS);
+
+  // Uniform B-field lines (left -> right, +X)
+  const bGroup = new THREE.Group();
+  const bMat = new THREE.MeshBasicMaterial({ color: 0x7BD3F7, transparent: true, opacity: 0.38 });
+  for (const y of [-0.9, 0, 0.9]) {
+    for (const z of [-1.45, -0.35, 0.75]) {
+      const line = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 4.95, 8), bMat);
+      line.rotation.z = -Math.PI / 2;
+      line.position.set(0, y, z);
+      bGroup.add(line);
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.22, 10), bMat);
+      tip.rotation.z = -Math.PI / 2;
+      tip.position.set(2.38, y, z);
+      bGroup.add(tip);
+    }
+  }
+  scene.add(bGroup);
+
+  // Central steel shaft (spindle) running along Z
+  const shaftMat = new THREE.MeshStandardMaterial({ color: 0x6f7378, roughness: 0.35, metalness: 0.75 });
+  const spindle = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 5.9, 20), shaftMat);
+  spindle.rotation.x = Math.PI / 2;
+  spindle.position.set(0, 0, 0.4);
+  scene.add(spindle);
+
+  // Rotor group (rotates clockwise around Z: rotation.z = -theta)
+  const rotor = new THREE.Group();
+  scene.add(rotor);
+
+  const armR = 1.48;    // half-width of coil
+  const zBack = -1.7;
+  const zFront = 1.0;
+  const zComm = 1.78;
+  const tubeR = 0.095;
+
+  // Color-code Arm AB (coral/amber-orange) & Arm CD (sky-purple) so viewers track them through 180° flips!
+  const matArmA = new THREE.MeshStandardMaterial({ color: 0xE89D58, roughness: 0.28, metalness: 0.65 });
+  const matArmB = new THREE.MeshStandardMaterial({ color: 0xB49FE3, roughness: 0.28, metalness: 0.65 });
+  const matWire = new THREE.MeshStandardMaterial({ color: 0xC98249, roughness: 0.3, metalness: 0.7 });
+
+  function makeCylBetween(p1, p2, r, mat) {
+    const dir = new THREE.Vector3().subVectors(p2, p1);
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, dir.length(), 16), mat);
+    m.position.copy(p1).add(p2).multiplyScalar(0.5);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+    return m;
+  }
+
+  // Coil loop: Arm A starts at (-armR, 0), Arm B starts at (+armR, 0)
+  const armA = makeCylBetween(new THREE.Vector3(-armR, 0, zBack), new THREE.Vector3(-armR, 0, zFront), tubeR, matArmA);
+  const armB = makeCylBetween(new THREE.Vector3(armR, 0, zBack), new THREE.Vector3(armR, 0, zFront), tubeR, matArmB);
+  const backBar = makeCylBetween(new THREE.Vector3(-armR, 0, zBack), new THREE.Vector3(armR, 0, zBack), tubeR, matWire);
+  const leadA1 = makeCylBetween(new THREE.Vector3(-armR, 0, zFront), new THREE.Vector3(-0.56, 0, zFront), tubeR, matArmA);
+  const leadA2 = makeCylBetween(new THREE.Vector3(-0.56, 0, zFront), new THREE.Vector3(-0.56, 0, zComm), tubeR * 0.9, matArmA);
+  const leadB1 = makeCylBetween(new THREE.Vector3(armR, 0, zFront), new THREE.Vector3(0.56, 0, zFront), tubeR, matArmB);
+  const leadB2 = makeCylBetween(new THREE.Vector3(0.56, 0, zFront), new THREE.Vector3(0.56, 0, zComm), tubeR * 0.9, matArmB);
+  rotor.add(armA, armB, backBar, leadA1, leadA2, leadB1, leadB2);
+
+  // Split-ring commutator: two half-cylinders with clear insulating gaps at ±Y (top & bottom when theta=0)
+  const commR = 0.56, commLen = 0.62;
+  const halfGeoA = new THREE.CylinderGeometry(commR, commR, commLen, 28, 1, false, Math.PI * 0.60, Math.PI * 0.80);
+  const halfGeoB = new THREE.CylinderGeometry(commR, commR, commLen, 28, 1, false, -Math.PI * 0.40, Math.PI * 0.80);
+  const halfA = new THREE.Mesh(halfGeoA, new THREE.MeshStandardMaterial({ color: 0xE89D58, roughness: 0.25, metalness: 0.72, side: THREE.DoubleSide }));
+  const halfB = new THREE.Mesh(halfGeoB, new THREE.MeshStandardMaterial({ color: 0xB49FE3, roughness: 0.25, metalness: 0.72, side: THREE.DoubleSide }));
+  // Orient cylinder axis along Z so gap sits at top/bottom (±Y) and rings face ±X brushes
+  halfA.rotation.set(Math.PI / 2, 0, Math.PI / 2);
+  halfB.rotation.set(Math.PI / 2, 0, Math.PI / 2);
+  // Actually rotate half-rings explicitly around Z so arcs are cleanly at left (-X) and right (+X):
+  const commGroup = new THREE.Group();
+  commGroup.position.z = zComm + 0.14;
+  // Build clean extruded half-annulus arcs in XY plane
+  function makeHalfRing(startAng, endAng, color) {
+    const sh = new THREE.Shape();
+    sh.absarc(0, 0, commR, startAng, endAng, false);
+    sh.absarc(0, 0, commR - 0.12, endAng, startAng, true);
+    sh.closePath();
+    const geo = new THREE.ExtrudeGeometry(sh, { depth: commLen, bevelEnabled: false, curveSegments: 28 });
+    geo.translate(0, 0, -commLen / 2);
+    return new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, roughness: 0.28, metalness: 0.72 }));
+  }
+  commGroup.add(
+    makeHalfRing(Math.PI * 0.62, Math.PI * 1.38, 0xE89D58),  // Left half (-X), connected to Arm A
+    makeHalfRing(-Math.PI * 0.38, Math.PI * 0.38, 0xB49FE3)  // Right half (+X), connected to Arm B
+  );
+  rotor.add(commGroup);
+
+  // Stationary carbon brushes at ±X
+  const brushMat = new THREE.MeshStandardMaterial({ color: 0x3b3d42, roughness: 0.75, metalness: 0.2 });
+  const brushL = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.38, 0.48), brushMat);
+  brushL.position.set(-(commR + 0.21), 0, zComm + 0.14);
+  const brushR = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.38, 0.48), brushMat);
+  brushR.position.set(commR + 0.21, 0, zComm + 0.14);
+  scene.add(brushL, brushR);
+
+  // External circuit wires + DC Battery underneath
+  const extMat = new THREE.MeshStandardMaterial({ color: 0x9A9384, roughness: 0.45, metalness: 0.4 });
+  const bz = zComm + 0.14;
+  scene.add(
+    makeCylBetween(new THREE.Vector3(-(commR + 0.42), 0, bz), new THREE.Vector3(-1.45, 0, bz), 0.045, extMat),
+    makeCylBetween(new THREE.Vector3(-1.45, 0, bz), new THREE.Vector3(-1.45, -1.78, bz), 0.045, extMat),
+    makeCylBetween(new THREE.Vector3(-1.45, -1.78, bz), new THREE.Vector3(-0.55, -1.78, bz), 0.045, extMat),
+    makeCylBetween(new THREE.Vector3(commR + 0.42, 0, bz), new THREE.Vector3(1.45, 0, bz), 0.045, extMat),
+    makeCylBetween(new THREE.Vector3(1.45, 0, bz), new THREE.Vector3(1.45, -1.78, bz), 0.045, extMat),
+    makeCylBetween(new THREE.Vector3(1.45, -1.78, bz), new THREE.Vector3(0.55, -1.78, bz), 0.045, extMat)
+  );
+  // Battery body (+ on right feeding -Z current into right brush, - on left)
+  const batBody = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.56, 0.5), new THREE.MeshStandardMaterial({ color: 0x2c2c2c, roughness: 0.5 }));
+  batBody.position.set(0, -1.78, bz);
+  const batCapPos = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.34, 0.34), new THREE.MeshStandardMaterial({ color: 0xE8D44D, roughness: 0.35 }));
+  batCapPos.position.set(0.55, -1.78, bz);
+  const batCapNeg = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.34, 0.34), new THREE.MeshStandardMaterial({ color: 0x6EC6E8, roughness: 0.35 }));
+  batCapNeg.position.set(-0.55, -1.78, bz);
+  scene.add(batBody, batCapPos, batCapNeg);
+
+  // Dynamic Lorentz Force Arrows (always UP on left side, DOWN on right side when current flows!)
+  const forceLeft = makeArrow(1.25, 0xE8D44D, 0.065, 0.19, 0.42);   // points +Y (UP)
+  const forceRight = makeArrow(1.25, 0xE8D44D, 0.065, 0.19, 0.42);  // points -Y (DOWN)
+  forceRight.rotation.z = Math.PI;
+  scene.add(forceLeft, forceRight);
+
+  // Animated glowing current beads moving around the coil (flip direction on commutator swap!)
+  const beads = [];
+  const beadGeo = new THREE.SphereGeometry(0.085, 12, 12);
+  const beadMat = new THREE.MeshBasicMaterial({ color: 0xFFF394 });
+  for (let i = 0; i < 8; i++) {
+    const b = new THREE.Mesh(beadGeo, beadMat);
+    rotor.add(b);
+    beads.push(b);
+  }
+  // Place bead at normalized parameter u in [0,1) around coil path (in local rotor coords):
+  // path: front-right -> back-right -> back-left -> front-left -> front-right (closed visual loop along wires)
+  function coilPoint(u) {
+    const seg = u * 4;
+    if (seg < 1) {
+      const f = seg;
+      return new THREE.Vector3(armR, 0, zFront + (zBack - zFront) * f);
+    } else if (seg < 2) {
+      const f = seg - 1;
+      return new THREE.Vector3(armR + (-armR - armR) * f, 0, zBack);
+    } else if (seg < 3) {
+      const f = seg - 2;
+      return new THREE.Vector3(-armR, 0, zBack + (zFront - zBack) * f);
+    } else {
+      const f = seg - 3;
+      return new THREE.Vector3(-armR + (armR + armR) * f, 0, zFront);
+    }
+  }
+
+  // Rotation sense ring near back shaft
+  const spinRing = new THREE.Mesh(
+    new THREE.TorusGeometry(0.68, 0.028, 12, 40, Math.PI * 1.45),
+    new THREE.MeshBasicMaterial({ color: 0xE8D44D, transparent: true, opacity: 0.72 })
+  );
+  spinRing.position.set(0, 0, zBack - 0.55);
+  spinRing.rotation.z = Math.PI * 0.25;
+  scene.add(spinRing);
+
+  // Projected 3D HTML labels
+  const overlay = document.getElementById("overlay");
+  function makeTag(html, color, cls = "") {
+    const el = document.createElement("div");
+    el.className = "tag3d " + cls;
+    el.style.color = color;
+    el.innerHTML = html;
+    overlay.appendChild(el);
+    return el;
+  }
+  const tagN = makeTag("N", "#E07856", "tag-mag");
+  const tagS = makeTag("S", "#6EC6E8", "tag-mag");
+  const tagB = makeTag("<i>B</i> field", "#7BD3F7");
+  const tagFA = makeTag("<b>F</b><sub>up</sub>", "#E8D44D");
+  const tagFB = makeTag("<b>F</b><sub>down</sub>", "#E8D44D");
+  const tagBat = makeTag("&minus; &nbsp; DC &nbsp; +", "#F5F0E8");
+
+  function project(v) {
+    const p = v.clone().project(camera);
+    return { x: (p.x * 0.5 + 0.5) * W, y: (-p.y * 0.5 + 0.5) * H };
+  }
+  function placeTag(el, v, visible = true) {
+    const p = project(v);
+    el.style.left = `${p.x}px`; el.style.top = `${p.y}px`;
+    el.style.opacity = visible ? "1" : "0";
+  }
+
+  // Smooth piecewise coil angle theta(t) scaled to TOTAL_DURATION (matches 5 narration beats)
+  function coilAngleAt(t) {
+    const s = (t / TOTAL_DURATION) * 36.0;
+    if (s < 7.0) return 0.12 * Math.sin(s * 1.1);                                        // gentle preview wobble
+    if (s < 14.5) return ((s - 7.0) / 7.5) * (Math.PI * 0.42);                           // 0° -> 76° watching forces
+    if (s < 21.5) return Math.PI * 0.42 + ((s - 14.5) / 7.0) * (Math.PI * 0.18);         // slow mo across 90° dead spot!
+    if (s < 29.0) return Math.PI * 0.60 + ((s - 21.5) / 7.5) * (Math.PI * 0.90);         // past flip -> 270°
+    return Math.PI * 1.50 + ((s - 29.0) / 7.0) * (Math.PI * 4.5);                        // fast continuous spin!
+  }
+
+  const easeOut = (x) => 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3);
+  let activeIdx = -1;
+  let activeEls = [];
+  let curTime = 0;
+  let playing = !isExport;
+  let lastTs = null;
+
+  function setFrameTime(tSec) {
+    curTime = Math.max(0, Math.min(TOTAL_DURATION, Number(tSec) || 0));
+    document.getElementById("progress-fill").style.width = `${(curTime / TOTAL_DURATION * 100).toFixed(2)}%`;
+    document.getElementById("scrubber").value = curTime.toFixed(2);
+    const fmt = (s) => `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,"0")}`;
+    document.getElementById("time-label").textContent = `${fmt(curTime)} / ${fmt(TOTAL_DURATION)}`;
+
+    let sIdx = 0;
+    for (let i = 0; i < STEPS.length; i++) if (curTime >= STEPS[i].start) sIdx = i;
+    if (sIdx !== activeIdx) {
+      activeIdx = sIdx;
+      activeEls = renderStep(sIdx);
+    }
+    const localT = curTime - STEPS[sIdx].start;
+    activeEls.forEach((el, i) => {
+      const a = easeOut((localT - i * 0.45) / 0.5);
+      el.style.opacity = a.toFixed(3);
+      el.style.transform = `translateY(${((1 - a) * 10).toFixed(1)}px)`;
+    });
+
+    // Update coil angle (clockwise around Z)
+    const theta = coilAngleAt(curTime);
+    rotor.rotation.z = -theta;
+
+    // Gentle camera sway to reveal 3D depth & commutator clearly
+    const camAng = 0.24 + 0.14 * Math.sin(curTime * 0.22);
+    camera.position.set(Math.sin(camAng) * 10.6, 3.85 + 0.35 * Math.sin(curTime * 0.17), Math.cos(camAng) * 10.6);
+    camera.lookAt(0, -0.15, 0.25);
+
+    // Commutator contact check: near 90° or 270° (mod 180°) = gap!
+    const deg = ((theta * 180 / Math.PI) % 360 + 360) % 360;
+    const torqueFrac = Math.abs(Math.cos(theta));
+    const inGap = Math.abs(Math.cos(theta)) < 0.16;
+    const flipped = Math.cos(theta) < 0; // Arm A swapped onto right brush!
+
+    document.getElementById("hud-angle").textContent = `${Math.round(deg)}\u00B0`;
+    document.getElementById("hud-torque").textContent = `${Math.round(torqueFrac * 100)}%`;
+    document.getElementById("hud-comm").textContent = inGap ? "GAP (Inertia)" : (flipped ? "CURRENT FLIPPED!" : "");
+
+    // Compute WORLD positions of the two active arms
+    const pLeft = new THREE.Vector3(-armR, 0, -0.35).applyAxisAngle(new THREE.Vector3(0, 0, 1), -theta);
+    const pRight = new THREE.Vector3(armR, 0, -0.35).applyAxisAngle(new THREE.Vector3(0, 0, 1), -theta);
+    const armOnLeft = pLeft.x < pRight.x ? pLeft : pRight;
+    const armOnRight = pLeft.x < pRight.x ? pRight : pLeft;
+
+    const showForce = (curTime / TOTAL_DURATION) * 36.0 >= 7.0 && !inGap;
+    const fScale = Math.max(0.25, torqueFrac);
+    forceLeft.visible = showForce;
+    forceRight.visible = showForce;
+    forceLeft.position.copy(armOnLeft);
+    forceRight.position.copy(armOnRight);
+    forceLeft.scale.set(1, fScale, 1);
+    forceRight.scale.set(1, fScale, 1);
+
+    // Animate current beads — flip direction in coil local frame whenever cos(theta) < 0!
+    // Only show beads on the 3 physical wire sides (right -> back -> left), hiding the commutator gap.
+    const dir = flipped ? -1 : 1;
+    const flowPhase = (curTime * 0.55 * dir) % 1;
+    beads.forEach((b, i) => {
+      const u = ((flowPhase + i / beads.length) % 1 + 1) % 1;
+      b.visible = !inGap && u < 0.75;
+      if (b.visible) b.position.copy(coilPoint(u));
+    });
+
+    // Place 3D labels
+    placeTag(tagN, new THREE.Vector3(-3.15, 1.55, 0.25));
+    placeTag(tagS, new THREE.Vector3(3.15, 1.55, 0.25));
+    placeTag(tagB, new THREE.Vector3(0, 1.38, -0.35), curTime < 29 || curTime >= 29);
+    placeTag(tagFA, armOnLeft.clone().add(new THREE.Vector3(-0.35, 1.25 * fScale + 0.25, 0)), showForce);
+    placeTag(tagFB, armOnRight.clone().add(new THREE.Vector3(0.35, -(1.25 * fScale + 0.25), 0)), showForce);
+    placeTag(tagBat, new THREE.Vector3(0, -2.35, bz));
+
+    renderer.render(scene, camera);
+    return true;
+  }
+
+  function raf(ts) {
+    if (!isExport && playing) {
+      if (lastTs != null) {
+        curTime += (ts - lastTs) / 1000;
+        if (curTime >= TOTAL_DURATION) { curTime = 0; }
+        setFrameTime(curTime);
+      }
+      lastTs = ts;
+    } else lastTs = null;
+    requestAnimationFrame(raf);
+  }
+  document.getElementById("play-btn").addEventListener("click", (e) => {
+    playing = !playing;
+    e.target.textContent = playing ? "Pause" : "Play";
+  });
+  document.getElementById("scrubber").addEventListener("input", (e) => {
+    playing = false;
+    document.getElementById("play-btn").textContent = "Play";
+    setFrameTime(parseFloat(e.target.value));
+  });
+
+  window.__READY = false;
+  window.__setFrameTime = setFrameTime;
+  setFrameTime(0);
+  document.fonts.ready.then(() => { window.__READY = true; });
+  requestAnimationFrame(raf);
+})();
+</script>
+</body>
+</html>

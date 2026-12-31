@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>How AC Works — 3D Generator &amp; Oscilloscope</title>
+<link rel="stylesheet" href="vendor/katex/katex.min.css" />
+<style>
+  :root {
+    --bg: #1C1C1C;
+    --bg-subtle: #252525;
+    --grid: #2E2E2E;
+    --focus-primary: #E8D44D;
+    --focus-secondary: #6EC6E8;
+    --context-muted: #9A9384;
+    --accent-warm: #E07856;
+    --accent-cool: #7BD3F7;
+    --accent-meta: #B49FE3;
+    --body: #F5F0E8;
+    --stroke-muted: #8A8476;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; background: #111; color: var(--body);
+    font-family: "KaTeX_Main", "Cambria", "Georgia", serif;
+    overflow: hidden; display: flex; align-items: center; justify-content: center;
+  }
+  #stage {
+    position: relative; flex: 0 0 1280px; width: 1280px; height: 720px; background: var(--bg);
+    overflow: hidden; box-shadow: 0 24px 80px rgba(0,0,0,0.65); transform-origin: center center;
+  }
+  body.export #stage { box-shadow: none; }
+
+  #header {
+    position: absolute; left: 48px; right: 48px; top: 20px; height: 62px;
+    display: flex; align-items: baseline; justify-content: space-between; gap: 20px;
+    border-bottom: 1.5px solid var(--grid); padding-bottom: 10px; z-index: 20;
+  }
+  #title { font-size: 34px; font-weight: 400; color: var(--body); white-space: nowrap; }
+  #subtitle {
+    font-size: 13px; color: var(--context-muted); letter-spacing: 0.08em;
+    text-transform: uppercase; white-space: nowrap; flex-shrink: 0;
+  }
+
+  #main {
+    position: absolute; left: 28px; right: 34px; top: 96px; bottom: 34px;
+    display: flex; gap: 18px;
+  }
+  body.export #main { bottom: 24px; }
+
+  #left-zone {
+    position: relative; flex: 0 0 740px; height: 100%;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  #gen-wrap { position: relative; width: 740px; height: 422px; overflow: hidden; }
+  #ac-canvas { position: absolute; inset: 0; width: 740px; height: 422px; display: block; }
+  #overlay { position: absolute; inset: 0; pointer-events: none; }
+  .tag3d {
+    position: absolute; transform: translate(-50%, -50%);
+    font-size: 17px; font-weight: 700; white-space: nowrap;
+    padding: 2px 7px; border-radius: 5px;
+    background: rgba(28, 28, 28, 0.82);
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+  .tag-mag { font-size: 22px; padding: 2px 9px; }
+
+  /* Live AC waveform oscilloscope panel */
+  #scope-wrap {
+    position: relative; width: 740px; height: 158px;
+    background: var(--bg-subtle); border: 1.5px solid var(--grid); border-radius: 10px;
+    overflow: hidden;
+  }
+  #scope-canvas { width: 740px; height: 158px; display: block; }
+  #hud {
+    position: absolute; right: 12px; top: 8px;
+    display: flex; gap: 12px; align-items: center;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px; color: var(--context-muted);
+    background: rgba(28,28,28,0.82); border: 1px solid var(--grid);
+    border-radius: 6px; padding: 3px 10px;
+  }
+  #hud .val { color: var(--focus-primary); font-weight: 700; }
+  #hud .pos { color: #E07856; font-weight: 700; }
+  #hud .neg { color: #6EC6E8; font-weight: 700; }
+  #scope-label {
+    position: absolute; left: 12px; top: 8px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px; color: var(--context-muted);
+  }
+
+  #right-zone {
+    flex: 1; min-width: 0; height: 100%;
+    display: flex; flex-direction: column; justify-content: flex-start;
+    padding: 14px 8px 8px 4px; overflow: hidden;
+  }
+  #step-badge {
+    display: inline-block; align-self: flex-start;
+    font-family: ui-sans-serif, system-ui, sans-serif;
+    font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--bg); background: var(--focus-primary);
+    padding: 4px 10px; border-radius: 999px; font-weight: 700; margin-bottom: 12px;
+  }
+  #step-heading {
+    font-size: 27px; color: var(--body); line-height: 1.25;
+    margin-bottom: 18px; min-height: 66px;
+  }
+  #step-body { flex: 1; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .item-text { font-size: 20px; line-height: 1.44; color: var(--body); overflow-wrap: break-word; }
+  .item-note { font-size: 17px; line-height: 1.4; color: var(--context-muted); overflow-wrap: break-word; }
+  .item-eq {
+    font-size: 23px; text-align: center; color: var(--focus-primary);
+    padding: 13px 12px; border-radius: 10px;
+    background: var(--bg-subtle); border: 1.5px solid var(--grid);
+    max-width: 100%; overflow: hidden;
+  }
+  .item-eq.accent { border-color: var(--focus-primary); box-shadow: 0 0 22px rgba(232,212,77,0.12); }
+
+  #progress-bar {
+    position: absolute; left: 48px; right: 48px; bottom: 10px; height: 3px;
+    background: var(--grid); border-radius: 2px; overflow: hidden;
+  }
+  #progress-fill { height: 100%; width: 0%; background: var(--focus-primary); }
+
+  #controls {
+    position: absolute; left: 36px; right: 36px; bottom: 6px; height: 28px;
+    display: flex; align-items: center; gap: 12px;
+    font-family: ui-sans-serif, system-ui, sans-serif; font-size: 12px; color: var(--context-muted);
+  }
+  body.export #controls { display: none; }
+  #play-btn {
+    background: var(--bg-subtle); border: 1px solid var(--stroke-muted); color: var(--body);
+    border-radius: 6px; padding: 3px 10px; cursor: pointer;
+  }
+  #scrubber { flex: 1; accent-color: var(--focus-primary); }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="header">
+    <div id="title"></div>
+    <div id="subtitle"></div>
+  </div>
+  <div id="main">
+    <div id="left-zone">
+      <div id="gen-wrap">
+        <canvas id="ac-canvas"></canvas>
+        <div id="overlay"></div>
+      </div>
+      <div id="scope-wrap">
+        <canvas id="scope-canvas" width="740" height="158"></canvas>
+        <div id="scope-label">Live EMF Waveform &middot; &epsilon;(t) = &epsilon;&#8320; sin(&omega;t)</div>
+        <div id="hud">
+          <span>&theta;: <span class="val" id="hud-angle">0&deg;</span></span>
+          <span>&epsilon;: <span class="val" id="hud-emf">0 V</span></span>
+          <span id="hud-dir">I = 0</span>
+        </div>
+      </div>
+    </div>
+    <div id="right-zone">
+      <div id="step-badge"></div>
+      <div id="step-heading"></div>
+      <div id="step-body"></div>
+    </div>
+  </div>
+  <div id="progress-bar"><div id="progress-fill"></div></div>
+  <div id="controls">
+    <button id="play-btn">Pause</button>
+    <input id="scrubber" type="range" min="0" max="36" step="0.01" value="0" />
+    <span id="time-label">0:00 / 0:36</span>
+  </div>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<script src="vendor/katex/katex.min.js"></script>
+<script>
+(() => {
+  const SPEC = window.__SPEC || {
+    title: "How Alternating Current Works",
+    subtitle: "Electromagnetism · 3D AC Generator",
+    params: { emf_peak_v: 12, frequency_hz: 50, cycles: 2.0 },
+    steps: [
+      { badge: "Step 1 of 5", heading: "Spin a coil in a magnetic field", duration: 7.0, items: [
+        { kind: "text", tex: "An external crank turns a copper coil inside fixed **N** and **S** magnets." }
+      ]},
+    ],
+  };
+
+  const isExport = new URLSearchParams(location.search).get("export") === "1";
+  if (isExport) document.body.classList.add("export");
+  const stage = document.getElementById("stage");
+  function fit() {
+    if (isExport) { stage.style.transform = "none"; return; }
+    stage.style.transform = `scale(${Math.min(window.innerWidth / 1280, window.innerHeight / 720)})`;
+  }
+  window.addEventListener("resize", fit); fit();
+
+  document.getElementById("title").textContent = SPEC.title || "How Alternating Current Works";
+  document.getElementById("subtitle").textContent = SPEC.subtitle || "Electromagnetism · 3D Explainer";
+
+  const EMF_PEAK = Number(SPEC.params?.emf_peak_v ?? 12);
+  const STEPS = SPEC.steps || [];
+  let acc = 0;
+  const stepStarts = STEPS.map((s) => { const st = acc; acc += Math.max(2, Number(s.duration || 7)); return st; });
+  const TOTAL_DURATION = Math.max(5, acc);
+  window.__TOTAL_DURATION = TOTAL_DURATION;
+  document.getElementById("scrubber").max = TOTAL_DURATION.toFixed(2);
+
+  function renderMixed(el, text) {
+    el.innerHTML = "";
+    const parts = String(text ?? "").split(/(\$[^$]+\$)/g);
+    for (const part of parts) {
+      if (!part) continue;
+      if (part.startsWith("$") && part.endsWith("$") && part.length >= 2) {
+        const sp = document.createElement("span");
+        try { katex.render(part.slice(1, -1), sp, { throwOnError: false }); }
+        catch { sp.textContent = part; }
+        el.appendChild(sp);
+      } else {
+        const boldParts = part.split(/(\*\*[^*]+\*\*)/g);
+        for (const bp of boldParts) {
+          if (bp.startsWith("**") && bp.endsWith("**")) {
+            const b = document.createElement("b");
+            b.textContent = bp.slice(2, -2);
+            el.appendChild(b);
+          } else {
+            el.appendChild(document.createTextNode(bp));
+          }
+        }
+      }
+    }
+  }
+
+  function buildStepDOM(idx) {
+    const s = STEPS[idx];
+    document.getElementById("step-badge").textContent = s.badge || `Step ${idx + 1} of ${STEPS.length}`;
+    document.getElementById("step-heading").textContent = s.heading || "";
+    const body = document.getElementById("step-body");
+    body.innerHTML = "";
+    const els = [];
+    for (const item of s.items || []) {
+      const div = document.createElement("div");
+      if (item.kind === "eq") {
+        div.className = "item-eq" + (item.accent ? " accent" : "");
+        let raw = String(item.tex || "").replace(/^\$+|\$+$/g, "");
+        try { katex.render(raw, div, { throwOnError: false }); }
+        catch { div.textContent = raw; }
+      } else if (item.kind === "note") {
+        div.className = "item-note";
+        renderMixed(div, item.tex || "");
+      } else {
+        div.className = "item-text";
+        renderMixed(div, item.tex || "");
+      }
+      body.appendChild(div);
+      els.push(div);
+    }
+    return els;
+  }
+
+  // Three.js 3D AC Generator Setup
+  const canvas = document.getElementById("ac-canvas");
+  const W = 740, H = 422;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1); renderer.setSize(W, H, false); renderer.setClearColor(0x1C1C1C, 1);
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x1C1C1C);
+  const camera = new THREE.PerspectiveCamera(34, W / H, 0.1, 100);
+  camera.position.set(2.1, 3.8, 10.6);
+  camera.lookAt(0, -0.25, 0.45);
+
+  scene.add(new THREE.AmbientLight(0xffffff, 0.65));
+  const key = new THREE.DirectionalLight(0xfff5e4, 0.95); key.position.set(5, 8, 7); scene.add(key);
+  const rim = new THREE.DirectionalLight(0x6EC6E8, 0.45); rim.position.set(-6, 3, -5); scene.add(rim);
+
+  const grid = new THREE.GridHelper(16, 16, 0x333333, 0x252525);
+  grid.position.y = -2.35;
+  scene.add(grid);
+
+  function makeCylBetween(p1, p2, r, mat) {
+    const dir = new THREE.Vector3().subVectors(p2, p1);
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, dir.length(), 14), mat);
+    m.position.copy(p1).add(p2).multiplyScalar(0.5);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+    return m;
+  }
+
+  // Magnets N (-X) and S (+X)
+  const magGeo = new THREE.BoxGeometry(1.05, 2.35, 3.2);
+  const magN = new THREE.Mesh(magGeo, new THREE.MeshStandardMaterial({ color: 0xD96548, roughness: 0.42, metalness: 0.12 }));
+  magN.position.set(-3.05, 0.05, -0.5);
+  const magS = new THREE.Mesh(magGeo, new THREE.MeshStandardMaterial({ color: 0x4E9BC2, roughness: 0.42, metalness: 0.12 }));
+  magS.position.set(3.05, 0.05, -0.5);
+  scene.add(magN, magS);
+
+  // Uniform B-field arrows (N -> S)
+  const bMat = new THREE.MeshBasicMaterial({ color: 0x7BD3F7, transparent: true, opacity: 0.34 });
+  for (const y of [-0.75, 0.05, 0.85]) {
+    for (const z of [-1.45, -0.5, 0.45]) {
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 4.75, 8), bMat);
+      shaft.rotation.z = -Math.PI / 2; shaft.position.set(0, y, z); scene.add(shaft);
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.068, 0.2, 10), bMat);
+      tip.rotation.z = -Math.PI / 2; tip.position.set(2.28, y, z); scene.add(tip);
+    }
+  }
+
+  // Central shaft
+  const spindle = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.10, 0.10, 6.2, 18),
+    new THREE.MeshStandardMaterial({ color: 0x6f7378, roughness: 0.35, metalness: 0.78 })
+  );
+  spindle.rotation.x = Math.PI / 2; spindle.position.set(0, 0.05, 0.45);
+  scene.add(spindle);
+
+  // Spinning Rotor Group — theta=0 starts VERTICAL (max flux, EMF=0!) so EMF(t) = E0 sin(theta)!
+  const rotor = new THREE.Group();
+  rotor.position.y = 0.05;
+  scene.add(rotor);
+
+  const armR = 1.38, zBack = -1.6, zFront = 0.75;
+  const zRing1 = 1.50; // rear continuous slip ring (purple arm)
+  const zRing2 = 2.15; // front continuous slip ring (orange arm)
+  const tubeR = 0.09;
+  const matA = new THREE.MeshStandardMaterial({ color: 0xE89D58, roughness: 0.28, metalness: 0.68 }); // orange arm -> front ring
+  const matB = new THREE.MeshStandardMaterial({ color: 0xB49FE3, roughness: 0.28, metalness: 0.68 }); // purple arm -> rear ring
+  const matBack = new THREE.MeshStandardMaterial({ color: 0xC98249, roughness: 0.3, metalness: 0.7 });
+
+  // Built in LOCAL YZ plane when theta=0 (Arm A at top +Y, Arm B at bottom -Y)!
+  rotor.add(
+    makeCylBetween(new THREE.Vector3(0, armR, zBack), new THREE.Vector3(0, armR, zFront), tubeR, matA),
+    makeCylBetween(new THREE.Vector3(0, -armR, zBack), new THREE.Vector3(0, -armR, zFront), tubeR, matB),
+    makeCylBetween(new THREE.Vector3(0, armR, zBack), new THREE.Vector3(0, -armR, zBack), tubeR, matBack),
+    // Front lead from Arm A (+Y) -> radius 0.56 -> front ring (zRing2)
+    makeCylBetween(new THREE.Vector3(0, armR, zFront), new THREE.Vector3(0, 0.56, zFront), tubeR * 0.9, matA),
+    makeCylBetween(new THREE.Vector3(0, 0.56, zFront), new THREE.Vector3(0, 0.56, zRing2), tubeR * 0.85, matA),
+    // Front lead from Arm B (-Y) -> radius 0.56 -> rear ring (zRing1)
+    makeCylBetween(new THREE.Vector3(0, -armR, zFront), new THREE.Vector3(0, -0.56, zFront), tubeR * 0.9, matB),
+    makeCylBetween(new THREE.Vector3(0, -0.56, zFront), new THREE.Vector3(0, -0.56, zRing1), tubeR * 0.85, matB)
+  );
+
+  // TWO FULL CONTINUOUS SLIP RINGS (key visual difference vs DC motor's split ring!)
+  function makeSlipRing(zPos, color) {
+    const sh = new THREE.Shape();
+    sh.absarc(0, 0, 0.58, 0, Math.PI * 2, false);
+    const hole = new THREE.Path();
+    hole.absarc(0, 0, 0.44, 0, Math.PI * 2, true);
+    sh.holes.push(hole);
+    const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.34, bevelEnabled: false, curveSegments: 36 });
+    geo.translate(0, 0, -0.17);
+    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, roughness: 0.25, metalness: 0.75 }));
+    m.position.z = zPos;
+    return m;
+  }
+  rotor.add(makeSlipRing(zRing1, 0xB49FE3), makeSlipRing(zRing2, 0xE89D58));
+
+  // Stationary carbon brushes riding on the two separate slip rings!
+  const brushMat = new THREE.MeshStandardMaterial({ color: 0x3b3d42, roughness: 0.75, metalness: 0.2 });
+  const brushRear = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.32, 0.30), brushMat);
+  brushRear.position.set(0.76, 0.05, zRing1);
+  const brushFront = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.32, 0.30), brushMat);
+  brushFront.position.set(-0.76, 0.05, zRing2);
+  scene.add(brushRear, brushFront);
+
+  // External circuit + Glowing AC Load Bulb underneath!
+  const wireMat = new THREE.MeshStandardMaterial({ color: 0x9A9384, roughness: 0.45, metalness: 0.4 });
+  scene.add(
+    makeCylBetween(new THREE.Vector3(-0.94, 0.05, zRing2), new THREE.Vector3(-1.65, 0.05, zRing2), 0.042, wireMat),
+    makeCylBetween(new THREE.Vector3(-1.65, 0.05, zRing2), new THREE.Vector3(-1.65, -1.55, zRing2), 0.042, wireMat),
+    makeCylBetween(new THREE.Vector3(-1.65, -1.55, zRing2), new THREE.Vector3(-0.42, -1.55, zRing2), 0.042, wireMat),
+    makeCylBetween(new THREE.Vector3(0.94, 0.05, zRing1), new THREE.Vector3(1.65, 0.05, zRing1), 0.042, wireMat),
+    makeCylBetween(new THREE.Vector3(1.65, 0.05, zRing1), new THREE.Vector3(1.65, -1.55, zRing1), 0.042, wireMat),
+    makeCylBetween(new THREE.Vector3(1.65, -1.55, zRing1), new THREE.Vector3(0.42, -1.55, zRing2), 0.042, wireMat)
+  );
+  // Load bulb socket + glass globe that pulses with sin²(θ)!
+  const bulbSocket = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.24, 0.24, 0.28, 18),
+    new THREE.MeshStandardMaterial({ color: 0x454545, metalness: 0.7, roughness: 0.35 })
+  );
+  bulbSocket.position.set(0, -1.55, zRing2);
+  const bulbMat = new THREE.MeshStandardMaterial({
+    color: 0xE8D44D, emissive: 0xE8D44D, emissiveIntensity: 0.0, roughness: 0.2, transparent: true, opacity: 0.9
+  });
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.36, 22, 22), bulbMat);
+  bulb.position.set(0, -1.16, zRing2);
+  const bulbHalo = new THREE.Mesh(
+    new THREE.SphereGeometry(0.62, 20, 20),
+    new THREE.MeshBasicMaterial({ color: 0xE8D44D, transparent: true, opacity: 0.0, depthWrite: false })
+  );
+  bulbHalo.position.copy(bulb.position);
+  scene.add(bulbSocket, bulb, bulbHalo);
+
+  // Mechanical rotation indicator ring at rear shaft
+  const crankRing = new THREE.Mesh(
+    new THREE.TorusGeometry(0.62, 0.026, 10, 36, Math.PI * 1.45),
+    new THREE.MeshBasicMaterial({ color: 0xE8D44D, transparent: true, opacity: 0.7 })
+  );
+  crankRing.position.set(0, 0.05, zBack - 0.55);
+  scene.add(crankRing);
+
+  // Animated oscillating current beads around the physical coil (3 sides: A -> back -> B)
+  const beads = [];
+  const beadGeo = new THREE.SphereGeometry(0.082, 12, 12);
+  const beadMat = new THREE.MeshBasicMaterial({ color: 0xFFF394 });
+  for (let i = 0; i < 8; i++) {
+    const b = new THREE.Mesh(beadGeo, beadMat);
+    rotor.add(b); beads.push(b);
+  }
+  function coilPath(u) {
+    const seg = u * 3;
+    if (seg < 1) return new THREE.Vector3(0, armR, zFront + (zBack - zFront) * seg);
+    if (seg < 2) return new THREE.Vector3(0, armR - 2 * armR * (seg - 1), zBack);
+    return new THREE.Vector3(0, -armR, zBack + (zFront - zBack) * (seg - 2));
+  }
+
+  // Projected 3D tags
+  const overlay = document.getElementById("overlay");
+  function makeTag(html, color, cls = "") {
+    const el = document.createElement("div");
+    el.className = "tag3d " + cls; el.style.color = color; el.innerHTML = html;
+    overlay.appendChild(el); return el;
+  }
+  const tagN = makeTag("N", "#E07856", "tag-mag");
+  const tagS = makeTag("S", "#6EC6E8", "tag-mag");
+  const tagB = makeTag("<i>B</i> field", "#7BD3F7");
+  const tagSlip = makeTag("2 slip rings", "#B49FE3");
+  const tagBulb = makeTag("AC load", "#E8D44D");
+  function placeTag(el, v) {
+    const p = v.clone().project(camera);
+    el.style.left = `${(p.x * 0.5 + 0.5) * W}px`;
+    el.style.top = `${(-p.y * 0.5 + 0.5) * H}px`;
+  }
+
+  // Live Oscilloscope Canvas
+  const sCanvas = document.getElementById("scope-canvas");
+  const sCtx = sCanvas.getContext("2d");
+  function drawScope(theta, maxTheta) {
+    const sw = 740, sh = 158;
+    sCtx.clearRect(0, 0, sw, sh);
+    const padL = 48, padR = 26, padT = 34, padB = 22;
+    const gw = sw - padL - padR, gh = sh - padT - padB, midY = padT + gh / 2;
+
+    // Zero axis + faint ±E0 guides
+    sCtx.strokeStyle = "#3A3A3A"; sCtx.lineWidth = 1;
+    sCtx.beginPath(); sCtx.moveTo(padL, midY); sCtx.lineTo(sw - padR, midY); sCtx.stroke();
+    sCtx.setLineDash([4, 4]);
+    sCtx.beginPath(); sCtx.moveTo(padL, padT); sCtx.lineTo(sw - padR, padT);
+    sCtx.moveTo(padL, padT + gh); sCtx.lineTo(sw - padR, padT + gh); sCtx.stroke();
+    sCtx.setLineDash([]);
+
+    // Labels
+    sCtx.fillStyle = "#9A9384"; sCtx.font = "12px ui-monospace, monospace"; sCtx.textAlign = "right";
+    sCtx.fillText(`+${EMF_PEAK}V`, padL - 6, padT + 4);
+    sCtx.fillText("0V", padL - 6, midY + 4);
+    sCtx.fillText(`-${EMF_PEAK}V`, padL - 6, padT + gh + 4);
+
+    // Draw faint full reference window (2 cycles = 4pi)
+    const span = Math.max(Math.PI * 4, maxTheta);
+    sCtx.strokeStyle = "rgba(110, 198, 232, 0.16)"; sCtx.lineWidth = 2;
+    sCtx.beginPath();
+    for (let i = 0; i <= 200; i++) {
+      const th = (i / 200) * span;
+      const x = padL + (th / span) * gw;
+      const y = midY - Math.sin(th) * (gh * 0.44);
+      if (i === 0) sCtx.moveTo(x, y); else sCtx.lineTo(x, y);
+    }
+    sCtx.stroke();
+
+    // Draw live traced sine wave colored by polarity (positive = warm orange, negative = sky blue)!
+    const samples = Math.max(2, Math.floor((theta / span) * 260));
+    for (let i = 1; i <= samples; i++) {
+      const th0 = ((i - 1) / samples) * theta;
+      const th1 = (i / samples) * theta;
+      const x0 = padL + (th0 / span) * gw, y0 = midY - Math.sin(th0) * (gh * 0.44);
+      const x1 = padL + (th1 / span) * gw, y1 = midY - Math.sin(th1) * (gh * 0.44);
+      sCtx.strokeStyle = Math.sin((th0 + th1) * 0.5) >= 0 ? "#E07856" : "#6EC6E8";
+      sCtx.lineWidth = 3.2;
+      sCtx.beginPath(); sCtx.moveTo(x0, y0); sCtx.lineTo(x1, y1); sCtx.stroke();
+    }
+
+    // Glowing head dot at current (theta, sin(theta))
+    const hx = padL + (theta / span) * gw;
+    const hy = midY - Math.sin(theta) * (gh * 0.44);
+    const col = Math.sin(theta) >= 0 ? "#E07856" : "#6EC6E8";
+    sCtx.fillStyle = col;
+    sCtx.globalAlpha = 0.25;
+    sCtx.beginPath(); sCtx.arc(hx, hy, 11, 0, Math.PI * 2); sCtx.fill();
+    sCtx.globalAlpha = 1;
+    sCtx.beginPath(); sCtx.arc(hx, hy, 5, 0, Math.PI * 2); sCtx.fill();
+  }
+
+  // Smooth angle profile: 2 full AC cycles (4π = 720°) over TOTAL_DURATION!
+  const TOTAL_THETA = Math.PI * 4;
+  function thetaAt(t) {
+    return Math.min(TOTAL_THETA, (t / TOTAL_DURATION) * TOTAL_THETA);
+  }
+
+  const easeOut = (x) => 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3);
+  let activeIdx = -1, activeEls = [], curTime = 0, playing = !isExport, lastTs = null, beadPhase = 0.5;
+  let lastT = 0;
+
+  function setFrameTime(tSec) {
+    curTime = Math.max(0, Math.min(TOTAL_DURATION, Number(tSec) || 0));
+    document.getElementById("progress-fill").style.width = `${(curTime / TOTAL_DURATION * 100).toFixed(2)}%`;
+    document.getElementById("scrubber").value = curTime.toFixed(2);
+    const fmt = (s) => `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,"0")}`;
+    document.getElementById("time-label").textContent = `${fmt(curTime)} / ${fmt(TOTAL_DURATION)}`;
+
+    let sIdx = 0;
+    for (let i = 0; i < stepStarts.length; i++) if (curTime >= stepStarts[i]) sIdx = i;
+    if (sIdx !== activeIdx) { activeIdx = sIdx; activeEls = buildStepDOM(sIdx); }
+    const localT = curTime - stepStarts[sIdx];
+    activeEls.forEach((el, i) => {
+      const a = easeOut((localT - i * 0.4) / 0.45);
+      el.style.opacity = a.toFixed(3);
+      el.style.transform = `translateY(${((1 - a) * 10).toFixed(1)}px)`;
+    });
+
+    const theta = thetaAt(curTime);
+    rotor.rotation.z = -theta;
+    crankRing.rotation.z = -theta;
+
+    const camAng = 0.22 + 0.14 * Math.sin(curTime * 0.22);
+    camera.position.set(Math.sin(camAng) * 10.6, 3.6 + 0.3 * Math.sin(curTime * 0.18), Math.cos(camAng) * 10.6);
+    camera.lookAt(0, -0.25, 0.35);
+
+    const s = Math.sin(theta);
+    const emf = EMF_PEAK * s;
+    const pwr = s * s; // Bulb brightness ∝ P ∝ ε²!
+    bulbMat.emissiveIntensity = 0.08 + pwr * 2.2;
+    bulbHalo.material.opacity = pwr * 0.36;
+
+    // Deterministic integral of sin(theta) = -cos(theta)! So beads literally oscillate BACK AND FORTH!
+    const oscOffset = -Math.cos(theta) * 0.18;
+    const beadCol = s >= 0 ? 0xE07856 : 0x6EC6E8;
+    beadMat.color.setHex(Math.abs(s) < 0.12 ? 0x9A9384 : beadCol);
+    beads.forEach((b, i) => {
+      const u = (((i + 0.5) / beads.length + oscOffset) % 1 + 1) % 1;
+      b.position.copy(coilPath(u));
+    });
+
+    // HUD
+    const deg = Math.round(((theta * 180 / Math.PI) % 360 + 360) % 360);
+    document.getElementById("hud-angle").textContent = `${deg}\u00B0`;
+    document.getElementById("hud-emf").textContent = `${emf >= 0 ? "+" : ""}${emf.toFixed(1)} V`;
+    const dirEl = document.getElementById("hud-dir");
+    if (Math.abs(s) < 0.12) { dirEl.className = ""; dirEl.textContent = "I = 0 (flipping)"; }
+    else if (s > 0) { dirEl.className = "pos"; dirEl.textContent = "I: + direction \u2192"; }
+    else { dirEl.className = "neg"; dirEl.textContent = "I: \u2212 direction \u2190"; }
+
+    placeTag(tagN, new THREE.Vector3(-3.05, 1.45, 0.05));
+    placeTag(tagS, new THREE.Vector3(3.05, 1.45, 0.05));
+    placeTag(tagB, new THREE.Vector3(0, 1.32, -0.5));
+    placeTag(tagSlip, new THREE.Vector3(1.55, 0.92, zRing1 + 0.25));
+    placeTag(tagBulb, new THREE.Vector3(0, -1.98, zRing2));
+
+    drawScope(theta, TOTAL_THETA);
+    renderer.render(scene, camera);
+    return true;
+  }
+
+  function raf(ts) {
+    if (!isExport && playing) {
+      if (lastTs != null) {
+        curTime += (ts - lastTs) / 1000;
+        if (curTime >= TOTAL_DURATION) curTime = 0;
+        setFrameTime(curTime);
+      }
+      lastTs = ts;
+    } else lastTs = null;
+    requestAnimationFrame(raf);
+  }
+  document.getElementById("play-btn").addEventListener("click", (e) => {
+    playing = !playing; e.target.textContent = playing ? "Pause" : "Play";
+  });
+  document.getElementById("scrubber").addEventListener("input", (e) => {
+    playing = false; document.getElementById("play-btn").textContent = "Play";
+    setFrameTime(parseFloat(e.target.value));
+  });
+
+  window.__READY = false;
+  window.__setFrameTime = setFrameTime;
+  setFrameTime(0);
+  document.fonts.ready.then(() => { window.__READY = true; });
+  requestAnimationFrame(raf);
+})();
+</script>
+</body>
+</html>

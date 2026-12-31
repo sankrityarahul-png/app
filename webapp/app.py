@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, File, Form, HTTPException, Query, Request, Response, UploadFile
-from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from urllib.parse import quote
@@ -82,6 +82,14 @@ from study_hub import (
     invalidate_hub_cache,
 )
 from audio_tts import DG_RATES, synthesize_audio_only
+from chalkboard_engine import (
+    ENGINE_LABELS as CB_ENGINE_LABELS,
+    build_chalkboard_html,
+    generate_chalkboard_spec,
+    is_chalkboard_spec,
+    render_chalkboard_mp4,
+    spec_duration_seconds,
+)
 from supabase_store import (
     DEFAULT_OUTPUTS_BUCKET,
     is_supabase_enabled,
@@ -99,6 +107,18 @@ WEBAPP_DIR = Path(__file__).resolve().parent
 STATIC_DIR = WEBAPP_DIR / "static"
 OUTPUTS_DIR = Path("/tmp/sv_outputs") if IS_VERCEL else (WEBAPP_DIR / "outputs")
 OUTPUTS_DIR.mkdir(parents=True, exist_ok=True)
+
+if not IS_VERCEL:
+    _env_file = ROOT_DIR / ".env"
+    if _env_file.is_file():
+        for _line in _env_file.read_text(encoding="utf-8", errors="ignore").splitlines():
+            _s = _line.strip()
+            if not _s or _s.startswith("#") or "=" not in _s:
+                continue
+            _k, _v = _s.split("=", 1)
+            _k = _k.strip()
+            if _k and _k not in os.environ:
+                os.environ[_k] = _v.strip().strip('"').strip("'")
 
 SAFE_ID_RE = re.compile(r"^[a-zA-Z0-9_-]{4,64}$")
 
@@ -294,10 +314,15 @@ class GenerateConceptPayload(BaseModel):
     subject: str = "Physics"
     exam_focus: str = "JEE Main"
     notes: str = ""
-    target_seconds: int = 60
-    presentation_style: str = "teacher_callout"
-    reasoning_effort: str = "none"
+    target_seconds: int = 35
+    engine: str = "auto"
+    presentation_style: str = "chalkboard"
+    reasoning_effort: str = "medium"
     max_completion_tokens: int = DEFAULT_MAX_COMPLETION_TOKENS
+
+
+class RenderMp4Payload(BaseModel):
+    fps: int = 24
 
 
 class RegisterPayload(BaseModel):
@@ -797,6 +822,11 @@ def get_config():
             {"id": k, "label": f"{k} (${v:.3f}/1K chars)", "rate_per_1k": v}
             for k, v in DG_RATES.items()
         ],
+        "chalkboard_engines": [
+            {"id": "auto", "label": "Auto-select best engine"},
+            *[{"id": k, "label": v} for k, v in CB_ENGINE_LABELS.items()],
+        ],
+        "mp4_export_available": not IS_VERCEL,
         "syllabus_topics": {
             subj: [t for t, _ in rules] for subj, rules in TOPIC_RULES.items()
         },
@@ -1014,9 +1044,10 @@ async def api_generate_spec(
     question_text: str = Form(""),
     answer_hint: str = Form(""),
     source_id: int | None = Form(None),
-    target_seconds: int = Form(60),
-    presentation_style: str = Form("teacher_callout"),
-    reasoning_effort: str = Form("none"),
+    target_seconds: int = Form(35),
+    engine: str = Form("auto"),
+    presentation_style: str = Form("chalkboard"),
+    reasoning_effort: str = Form("medium"),
     max_completion_tokens: int = Form(DEFAULT_MAX_COMPLETION_TOKENS),
     image: UploadFile | None = File(None),
 ):
@@ -1045,32 +1076,39 @@ async def api_generate_spec(
         raise HTTPException(status_code=400, detail="Upload a question image or enter question text.")
 
     try:
-        spec, usage = generate_video_spec(
+        spec, usage = generate_chalkboard_spec(
             api_key=openai_key,
             image_bytes=img_bytes,
             image_mime=img_mime,
-            question_text=question_text,
+            prompt_text=question_text,
             answer_hint=answer_hint,
+            requested_engine=engine,
             target_seconds=target_seconds,
-            presentation_style=presentation_style,
             reasoning_effort=reasoning_effort,
-            max_completion_tokens=max_completion_tokens,
         )
     except Exception as ex:
-        raise HTTPException(status_code=500, detail=f"GPT-6 Luna error: {ex}")
+        raise HTTPException(status_code=500, detail=f"Chalkboard generation error: {ex}")
 
     job_id = f"vid_{int(time.time())}_{uuid.uuid4().hex[:6]}"
     job_dir = OUTPUTS_DIR / job_id
     job_dir.mkdir(parents=True, exist_ok=True)
+    dur_sec = spec_duration_seconds(spec)
     meta = {
         "job_id": job_id,
         "title": spec.get("title", "Untitled Explainer"),
-        "topic": spec.get("topic", "Science • Concept"),
+        "topic": spec.get("subtitle") or spec.get("topic") or spec.get("engine_label", "Chalkboard Explainer"),
+        "mode": "question",
+        "renderer": "chalkboard",
+        "engine": spec.get("engine", "generic"),
+        "engine_label": spec.get("engine_label", "Math / 2D / 3D"),
+        "plot_mode": spec.get("mode", "none"),
         "created_at": time.time(),
-        "status": "spec_ready",
+        "status": "done",
         "source": "image" if img_bytes else "text",
+        "has_audio": False,
+        "has_video": False,
         "openai_usage": usage,
-        "render": None,
+        "render": {"duration_seconds": dur_sec, "renderer": "chalkboard"},
     }
     (job_dir / "spec.json").write_text(json.dumps(spec, indent=2, ensure_ascii=False), encoding="utf-8")
     (job_dir / "meta.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False), encoding="utf-8")
@@ -1086,7 +1124,7 @@ async def api_generate_spec(
                 "title": meta["title"],
                 "topic": meta["topic"],
                 "mode": "question",
-                "status": "spec_ready",
+                "status": "done",
                 "source": meta["source"],
                 "has_audio": False,
                 "has_video": False,
@@ -1098,7 +1136,7 @@ async def api_generate_spec(
             on_conflict="job_id",
         )
 
-    return {"job_id": job_id, "spec": spec, "openai_usage": usage, "user": updated_user}
+    return {"job_id": job_id, "spec": spec, "meta": meta, "openai_usage": usage, "user": updated_user}
 
 
 @app.post("/api/generate-concept")
@@ -1111,34 +1149,40 @@ def api_generate_concept(payload: GenerateConceptPayload, request: Request):
     openai_key = _get_openai_key()
     if not openai_key:
         raise HTTPException(status_code=400, detail="Service is temporarily unavailable — please try again shortly.")
+    prompt_parts = [payload.concept_title.strip()]
+    if payload.notes and payload.notes.strip():
+        prompt_parts.append(payload.notes.strip())
     try:
-        spec, usage = generate_concept_spec(
-            concept_title=payload.concept_title,
-            subject=payload.subject,
-            exam_focus=payload.exam_focus,
-            notes=payload.notes,
-            target_seconds=payload.target_seconds,
-            presentation_style=payload.presentation_style,
+        spec, usage = generate_chalkboard_spec(
             api_key=openai_key,
+            prompt_text="\n\n".join(prompt_parts),
+            requested_engine=payload.engine,
+            target_seconds=payload.target_seconds,
             reasoning_effort=payload.reasoning_effort,
-            max_completion_tokens=payload.max_completion_tokens,
         )
     except Exception as ex:
-        raise HTTPException(status_code=500, detail=f"Could not generate explanation: {ex}")
+        raise HTTPException(status_code=500, detail=f"Could not generate Chalkboard explanation: {ex}")
 
     job_id = f"cpt_{int(time.time())}_{uuid.uuid4().hex[:6]}"
     job_dir = OUTPUTS_DIR / job_id
     job_dir.mkdir(parents=True, exist_ok=True)
+    dur_sec = spec_duration_seconds(spec)
     meta = {
         "job_id": job_id,
         "title": spec.get("title", payload.concept_title),
-        "topic": spec.get("topic", f"{payload.subject} • Concept"),
+        "topic": spec.get("subtitle") or spec.get("topic") or spec.get("engine_label", "Concept Explainer"),
         "mode": "concept",
+        "renderer": "chalkboard",
+        "engine": spec.get("engine", "generic"),
+        "engine_label": spec.get("engine_label", "Math / 2D / 3D"),
+        "plot_mode": spec.get("mode", "template"),
         "created_at": time.time(),
-        "status": "spec_ready",
+        "status": "done",
         "source": "concept",
+        "has_audio": False,
+        "has_video": False,
         "openai_usage": usage,
-        "render": None,
+        "render": {"duration_seconds": dur_sec, "renderer": "chalkboard"},
     }
     (job_dir / "spec.json").write_text(json.dumps(spec, indent=2, ensure_ascii=False), encoding="utf-8")
     (job_dir / "meta.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False), encoding="utf-8")
@@ -1151,7 +1195,7 @@ def api_generate_concept(payload: GenerateConceptPayload, request: Request):
                 "title": meta["title"],
                 "topic": meta["topic"],
                 "mode": "concept",
-                "status": "spec_ready",
+                "status": "done",
                 "source": "concept",
                 "has_audio": False,
                 "has_video": False,
@@ -1162,7 +1206,7 @@ def api_generate_concept(payload: GenerateConceptPayload, request: Request):
             upsert=True,
             on_conflict="job_id",
         )
-    return {"job_id": job_id, "spec": spec, "openai_usage": usage, "user": updated_user}
+    return {"job_id": job_id, "spec": spec, "meta": meta, "openai_usage": usage, "user": updated_user}
 
 
 def _render_worker(job_id: str, spec: dict[str, Any], use_tts: bool, voice_model: str) -> None:
@@ -1212,6 +1256,18 @@ def api_synthesize_audio(payload: RenderPayload):
             job_dir.mkdir(parents=True, exist_ok=True)
         else:
             raise HTTPException(status_code=404, detail="Job not found.")
+    if is_chalkboard_spec(payload.spec):
+        meta_path = job_dir / "meta.json"
+        meta = prev_meta if prev_meta is not None else (json.loads(meta_path.read_text(encoding="utf-8")) if meta_path.exists() else {"job_id": payload.job_id})
+        meta["status"] = "done"
+        meta["renderer"] = "chalkboard"
+        meta["engine"] = payload.spec.get("engine", "generic")
+        meta["engine_label"] = payload.spec.get("engine_label", CB_ENGINE_LABELS.get(meta["engine"], meta["engine"]))
+        meta["has_audio"] = False
+        meta["has_video"] = (job_dir / "video.mp4").exists()
+        meta["render"] = {**(meta.get("render") or {}), "duration_seconds": spec_duration_seconds(payload.spec), "renderer": "chalkboard"}
+        meta_path.write_text(json.dumps(meta, indent=2, ensure_ascii=False), encoding="utf-8")
+        return {"job_id": payload.job_id, "spec": payload.spec, "meta": meta}
     scenes = payload.spec.get("scenes") if isinstance(payload.spec, dict) else None
     if not isinstance(scenes, list) or len(scenes) == 0:
         raise HTTPException(status_code=400, detail="This script has no scenes yet — please try again.")
@@ -1329,6 +1385,56 @@ def api_get_spec(job_id: str):
         if vrow and vrow.get("spec_json"):
             return json.loads(vrow["spec_json"])
     raise HTTPException(status_code=404, detail="Spec not found.")
+
+
+@app.get("/api/videos/{job_id}/player")
+def api_chalkboard_player(job_id: str):
+    """Serve interactive Chalkboard Three.js/Canvas + KaTeX player for a saved job (local & Vercel)."""
+    job_dir = _validate_job_id(job_id)
+    spec: dict[str, Any] | None = None
+    sp = job_dir / "spec.json"
+    if sp.exists():
+        spec = json.loads(sp.read_text(encoding="utf-8"))
+    elif is_supabase_enabled():
+        vrow = sb_select_one("sv_videos", {"job_id": f"eq.{job_id}"}, columns="spec_json")
+        if vrow and vrow.get("spec_json"):
+            spec = json.loads(vrow["spec_json"])
+    if not spec or not is_chalkboard_spec(spec):
+        raise HTTPException(status_code=404, detail="Chalkboard scene not found for this job.")
+    html = build_chalkboard_html(spec, vendor_url="/static/chalkboard/vendor")
+    return HTMLResponse(content=html, headers={"Cache-Control": "no-cache, must-revalidate"})
+
+
+@app.post("/api/videos/{job_id}/render-mp4")
+def api_render_chalkboard_mp4(job_id: str, payload: RenderMp4Payload | None = None):
+    """Render a local 1280x720 H.264 MP4 from a Chalkboard spec (parallel D3D11 Chrome + FFmpeg)."""
+    if IS_VERCEL:
+        raise HTTPException(status_code=501, detail="MP4 export runs locally — use the live interactive player on Vercel.")
+    job_dir = _validate_job_id(job_id)
+    sp = job_dir / "spec.json"
+    if not sp.exists():
+        raise HTTPException(status_code=404, detail="Job spec not found.")
+    spec = json.loads(sp.read_text(encoding="utf-8"))
+    if not is_chalkboard_spec(spec):
+        raise HTTPException(status_code=400, detail="Only Chalkboard specs support MP4 export here.")
+    fps = 30 if (payload and int(payload.fps) >= 30) else 24
+    try:
+        render_info = render_chalkboard_mp4(job_dir, spec, fps=fps)
+    except Exception as ex:
+        raise HTTPException(status_code=500, detail=f"MP4 export failed: {ex}")
+    meta_path = job_dir / "meta.json"
+    meta = json.loads(meta_path.read_text(encoding="utf-8")) if meta_path.exists() else {"job_id": job_id}
+    meta["status"] = "done"
+    meta["has_video"] = True
+    meta["renderer"] = "chalkboard"
+    meta["render"] = {**(meta.get("render") or {}), **render_info}
+    meta_path.write_text(json.dumps(meta, indent=2, ensure_ascii=False), encoding="utf-8")
+    return {
+        "job_id": job_id,
+        "meta": meta,
+        "stream_url": f"/api/videos/{job_id}/stream",
+        "download_url": f"/api/videos/{job_id}/download",
+    }
 
 
 @app.get("/api/videos/{job_id}/stream")

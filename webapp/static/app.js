@@ -751,6 +751,9 @@ function openPdfViewer(relPath, title, page = 1) {
 async function loadConfig() {
   const cfg = await fetchJson("/api/config");
   state.config = cfg;
+  if ($("cbExportMp4Wrap")) {
+    $("cbExportMp4Wrap").classList.toggle("hidden", !cfg.mp4_export_available);
+  }
 }
 
 async function loadStats() {
@@ -1086,28 +1089,90 @@ function updateWordCount() {
 
 function renderCostReceipt(u) {
   const strip = $("costReceipt"), badge = $("costReceiptBadge");
+  if (!strip || !badge) return;
   if (!u || u.total_cost_usd === undefined) { strip.classList.add("hidden"); badge.classList.add("hidden"); return; }
-  const ok = u.under_budget !== undefined ? u.under_budget : (u.total_cost_usd <= 0.0010);
-  badge.textContent = `$${u.total_cost_usd.toFixed(6)} / vid`;
+  const p1k = u.projected_per_1000_usd !== undefined ? Number(u.projected_per_1000_usd) : Number(u.total_cost_usd) * 1000;
+  const batch1k = u.per_1000_batch_usd !== undefined ? Number(u.per_1000_batch_usd) : p1k * 0.5;
+  const ok = p1k <= 1.0;
+  badge.textContent = `$${Number(u.total_cost_usd).toFixed(6)} / vid`;
   badge.classList.remove("hidden");
   strip.classList.remove("hidden");
   strip.innerHTML = `
-    <span class="cost-chip">In: <b>${u.prompt_tokens}</b> (${u.cached_tokens || 0} cached)</span>
-    <span class="cost-chip">Out: <b>${u.completion_tokens}</b> (${u.reasoning_tokens || 0} rsn)</span>
-    <span class="cost-chip">OpenAI: <b>$${u.total_cost_usd.toFixed(6)}</b></span>
-    <span class="cost-chip">Per 1,000: <b>$${u.projected_per_1000_usd.toFixed(2)}</b></span>
-    <span class="cost-chip ${ok ? "ok" : "warn"}">${ok ? "UNDER $1.00 / 1K" : "OVER $1.00 / 1K CAP"}</span>`;
+    <span class="cost-chip">Model: <b>${escapeHtml(u.model || "gpt-6-luna")}</b>${u.reasoning_effort ? ` (${escapeHtml(u.reasoning_effort)})` : ""}</span>
+    <span class="cost-chip">In: <b>${u.prompt_tokens ?? 0}</b> · Out: <b>${u.completion_tokens ?? 0}</b>${u.reasoning_tokens ? ` (r:${u.reasoning_tokens})` : ""}</span>
+    <span class="cost-chip">Cost: <b>$${Number(u.total_cost_usd).toFixed(6)}</b></span>
+    <span class="cost-chip">Per 1K Std: <b>$${p1k.toFixed(2)}</b></span>
+    <span class="cost-chip ${ok ? "ok" : ""}">Batch: <b>$${batch1k.toFixed(2)}/1K</b></span>`;
+}
+
+function stripMathDelims(s) {
+  return String(s ?? "").replace(/\$([^$]+)\$/g, "$1").replace(/\*\*([^*]+)\*\*/g, "$1");
 }
 
 function renderDetailedSolution(spec) {
   const box = $("detailedSolutionCard");
   if (!box) return;
+  const esc = escapeHtml;
+
+  // New Chalkboard step-based spec format
+  if (spec && Array.isArray(spec.steps) && spec.steps.length) {
+    const steps = spec.steps;
+    const plainLines = [spec.title || "Chalkboard Solution"];
+    let html = `<div class="sol-head">
+      <h3>${spec.engine_label ? `${esc(spec.engine_label)} — ` : ""}Step-by-Step Breakdown</h3>
+      <button type="button" class="btn btn-secondary btn-sm" id="btnCopySolution">Copy Steps</button>
+    </div><div class="sol-steps">`;
+    steps.forEach((sc, i) => {
+      const heading = sc.heading || `Step ${i + 1}`;
+      plainLines.push(`\nStep ${i + 1}: ${heading}`);
+      html += `<div class="sol-step">
+        <div class="sol-step-head">
+          <span class="sol-step-title">${esc(sc.badge || `Step ${i + 1}`)}: ${esc(stripMathDelims(heading))}</span>
+        </div>`;
+      const list = sc.items || sc.blocks || [];
+      list.forEach((it) => {
+        const kind = it.kind || it.type || "text";
+        const raw = stripMathDelims(it.tex || it.html || "");
+        if (!raw) return;
+        plainLines.push(`  ${raw}`);
+        if (kind === "eq" || kind === "box") {
+          html += `<div class="sol-eq-row"><div class="sol-eq">${esc(raw)}</div></div>`;
+        } else if (kind === "note") {
+          html += `<div class="sol-why">${esc(raw)}</div>`;
+        } else {
+          html += `<div class="sol-why" style="color:#0f241a;">${esc(raw)}</div>`;
+        }
+      });
+      html += `</div>`;
+    });
+    html += `</div>`;
+    if (Array.isArray(spec.options) && spec.options.length && typeof spec.answer_index === "number") {
+      const ans = spec.options[spec.answer_index] || "";
+      plainLines.push(`\nFinal Answer: (${spec.answer_index + 1}) ${ans}`);
+      html += `<div class="sol-answer-bar"><div>Correct Answer: (${spec.answer_index + 1}) ${esc(stripMathDelims(ans))}</div></div>`;
+    }
+    box.innerHTML = html;
+    box.classList.remove("hidden");
+    const copyBtn = $("btnCopySolution");
+    if (copyBtn) {
+      copyBtn.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(plainLines.join("\n"));
+          copyBtn.textContent = "Copied";
+          setTimeout(() => (copyBtn.textContent = "Copy Steps"), 1600);
+        } catch (_) {
+          copyBtn.textContent = "Press Ctrl+C";
+        }
+      });
+    }
+    return;
+  }
+
   if (!spec || !Array.isArray(spec.scenes) || !spec.scenes.length) {
     box.classList.add("hidden");
     box.innerHTML = "";
     return;
   }
-  const esc = escapeHtml;
   const isQ = spec.mode === "question";
   const q = spec.question || {};
   const c = spec.concept || {};
@@ -1223,22 +1288,129 @@ function renderDetailedSolution(spec) {
   }
 }
 
+function setChalkboardViewMode(mode, jobId, hasVideo) {
+  const frame = $("chalkboardFrame");
+  const vid = $("chalkboardVideo");
+  const tabHtml = $("cbTabHtml");
+  const tabMp4 = $("cbTabMp4");
+  if (tabHtml) tabHtml.classList.toggle("active", mode === "html");
+  if (tabMp4) tabMp4.classList.toggle("active", mode === "mp4");
+  if (mode === "mp4" && hasVideo) {
+    frame.classList.add("hidden");
+    frame.src = "about:blank";
+    frame.dataset.src = "";
+    vid.classList.remove("hidden");
+    const vUrl = `/api/videos/${encodeURIComponent(jobId)}/stream`;
+    if (vid.dataset.src !== vUrl) {
+      vid.src = vUrl;
+      vid.dataset.src = vUrl;
+      vid.load();
+    }
+  } else {
+    vid.pause();
+    vid.classList.add("hidden");
+    frame.classList.remove("hidden");
+    const pUrl = `/api/videos/${encodeURIComponent(jobId)}/player?v=${Date.now()}`;
+    if (!frame.dataset.job || frame.dataset.job !== jobId) {
+      frame.src = pUrl;
+      frame.dataset.job = jobId;
+      frame.dataset.src = pUrl;
+    } else if (frame.src === "about:blank") {
+      frame.src = frame.dataset.src || pUrl;
+    }
+  }
+}
+
+async function exportCurrentChalkboardMp4(jobId) {
+  const btn = $("btnExportCbMp4");
+  if (!jobId) return;
+  if (btn) { btn.disabled = true; btn.textContent = "Encoding MP4..."; }
+  setProgress("Rendering 1280×720 H.264 MP4 on local GPU...", 55);
+  try {
+    const res = await fetchJson(`/api/videos/${encodeURIComponent(jobId)}/render-mp4`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ fps: 24 }),
+    });
+    $("renderProgress").classList.add("hidden");
+    const meta = res.meta || {};
+    state.currentMeta = meta;
+    $("btnDownload").href = res.download_url;
+    $("btnDownload").classList.remove("hidden");
+    if ($("cbTabMp4")) $("cbTabMp4").disabled = false;
+    if (btn) btn.classList.add("hidden");
+    setChalkboardViewMode("mp4", jobId, true);
+    showMsg("genMessage", `MP4 ready (${Math.round((meta.render?.size_bytes || 0) / 1024)} KB, ${meta.render?.render_sec || ""}s)!`);
+    loadStats(); loadLibrary();
+  } catch (e) {
+    $("renderProgress").classList.add("hidden");
+    showMsg("genMessage", `MP4 export failed: ${e.message}`, true);
+    if (btn) { btn.disabled = false; btn.textContent = "Export MP4"; }
+  }
+}
+
 async function showPlayer(jobId, meta, specOverride = null) {
+  state.currentJobId = jobId;
+  state.currentMeta = meta || {};
   $("workspaceEmpty").classList.add("hidden");
   $("workspaceActive").classList.remove("hidden");
   $("playerWrap").classList.remove("hidden");
   $("playerTitle").textContent = (meta && meta.title) || "Your Video";
   const r = (meta && meta.render) || {};
   const dur = r.duration_seconds ? `${Math.round(Number(r.duration_seconds))}s` : "";
-  $("playerMeta").textContent = dur ? ` • ${dur} • Live HD` : " • Live HD";
-  if (meta && meta.has_video) {
-    $("btnDownload").href = `/api/videos/${encodeURIComponent(jobId)}/download`;
-    $("btnDownload").classList.remove("hidden");
-  } else {
-    $("btnDownload").classList.add("hidden");
-  }
   try {
     const spec = specOverride || await fetchJson(`/api/videos/${encodeURIComponent(jobId)}/spec`);
+    state.currentSpec = spec;
+    const isCb = (meta && meta.renderer === "chalkboard") || (spec && Array.isArray(spec.steps) && spec.steps.length > 0);
+    renderCostReceipt((meta && meta.openai_usage) || null);
+
+    if (isCb) {
+      if (state.player) state.player.pause();
+      $("liveCanvas").classList.add("hidden");
+      $("legacyControls").classList.add("hidden");
+      $("liveDownloadBtn").classList.add("hidden");
+      const engLbl = spec.engine_label || (meta && meta.engine_label) || "Chalkboard";
+      $("playerMeta").textContent = ` • ${engLbl}${dur ? ` • ${dur}` : ""} • Interactive 3D/2D`;
+      const hasVid = Boolean(meta && meta.has_video);
+      $("cbModeTabs").classList.remove("hidden");
+      $("cbTabMp4").disabled = !hasVid;
+      $("btnOpenCbFullscreen").href = `/api/videos/${encodeURIComponent(jobId)}/player`;
+      $("btnOpenCbFullscreen").classList.remove("hidden");
+      const canMp4 = Boolean(state.config && state.config.mp4_export_available);
+      $("btnExportCbMp4").classList.toggle("hidden", !canMp4 || hasVid);
+      $("btnExportCbMp4").disabled = false;
+      $("btnExportCbMp4").textContent = "Export MP4";
+      if (hasVid) {
+        $("btnDownload").href = `/api/videos/${encodeURIComponent(jobId)}/download`;
+        $("btnDownload").classList.remove("hidden");
+      } else {
+        $("btnDownload").classList.add("hidden");
+      }
+      setChalkboardViewMode(hasVid ? "mp4" : "html", jobId, hasVid);
+      renderDetailedSolution(spec);
+      return;
+    }
+
+    // Legacy scenes-based video fallback
+    $("chalkboardFrame").classList.add("hidden");
+    $("chalkboardFrame").src = "about:blank";
+    $("chalkboardFrame").dataset.job = "";
+    $("chalkboardFrame").dataset.src = "";
+    $("chalkboardVideo").pause();
+    $("chalkboardVideo").classList.add("hidden");
+    $("cbModeTabs").classList.add("hidden");
+    $("btnExportCbMp4").classList.add("hidden");
+    $("btnOpenCbFullscreen").classList.add("hidden");
+    $("liveCanvas").classList.remove("hidden");
+    $("legacyControls").classList.remove("hidden");
+    $("liveDownloadBtn").classList.remove("hidden");
+    $("playerMeta").textContent = dur ? ` • ${dur} • Legacy Explainer` : " • Legacy Explainer";
+    if (meta && meta.has_video) {
+      $("btnDownload").href = `/api/videos/${encodeURIComponent(jobId)}/download`;
+      $("btnDownload").classList.remove("hidden");
+    } else {
+      $("btnDownload").classList.add("hidden");
+    }
     const audioUrl = (meta && meta.has_audio) ? `/api/videos/${encodeURIComponent(jobId)}/audio` : null;
     state.player.load(spec, audioUrl, true);
     renderDetailedSolution(spec);
@@ -1260,38 +1432,41 @@ async function generateSpec() {
   $("genMessage").classList.add("hidden");
   const btn = $("btnGenerateSpec");
   const secs = getSelectedSeconds();
+  const engine = $("cbEngineSelect") ? $("cbEngineSelect").value : "auto";
+  const effort = $("cbEffortSelect") ? $("cbEffortSelect").value : "medium";
+  const wantMp4 = Boolean($("cbExportMp4") && $("cbExportMp4").checked && state.config && state.config.mp4_export_available);
+
   btn.disabled = true;
-  btn.textContent = "Creating...";
+  btn.textContent = "Generating...";
   if (state.player) state.player.pause();
+  if ($("chalkboardVideo")) $("chalkboardVideo").pause();
   $("playerWrap").classList.add("hidden");
-  setProgress("Writing clear explanation...", 20);
+  setProgress("Solving & building Chalkboard 3D/2D scene...", 28);
   try {
     let data;
     if (state.activeTab === "concept") {
       const title = $("conceptTitle").value.trim();
-      if (!title) { $("renderProgress").classList.add("hidden"); return showMsg("genMessage", "Enter a concept or topic name first.", true); }
+      if (!title) { $("renderProgress").classList.add("hidden"); return showMsg("genMessage", "Enter a topic or concept name first.", true); }
       data = await fetchJson("/api/generate-concept", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           concept_title: title,
           subject: "Auto",
-          exam_focus: "Below 12th • Simple Everyday English",
-          notes: "",
+          engine,
           target_seconds: secs,
-          presentation_style: "teacher_callout",
-          reasoning_effort: "none",
-          max_completion_tokens: secs <= 40 ? 1000 : secs <= 75 ? 1350 : 2000,
+          presentation_style: "chalkboard",
+          reasoning_effort: effort,
         }),
       });
     } else {
       const fd = new FormData();
       fd.append("target_seconds", String(secs));
-      fd.append("presentation_style", "teacher_callout");
-      fd.append("reasoning_effort", "none");
-      fd.append("max_completion_tokens", String(secs <= 40 ? 1000 : secs <= 75 ? 1350 : 2000));
+      fd.append("engine", engine);
+      fd.append("presentation_style", "chalkboard");
+      fd.append("reasoning_effort", effort);
       if (state.activeTab === "image") {
-        if (!state.imageFile) { $("renderProgress").classList.add("hidden"); return showMsg("genMessage", "Upload a question photo first.", true); }
+        if (!state.imageFile) { $("renderProgress").classList.add("hidden"); return showMsg("genMessage", "Upload or paste a question photo first.", true); }
         fd.append("image", state.imageFile);
         fd.append("answer_hint", $("imgAnswerHint").value);
       } else {
@@ -1306,21 +1481,23 @@ async function generateSpec() {
     if (data.user) { state.user = data.user; updateAuthUI(); }
     state.currentJobId = data.job_id;
     state.currentSpec = data.spec;
-    setProgress($("useTts").checked ? "Recording voice narration..." : "Preparing text explainer...", 62);
-    const audioRes = await fetchJson("/api/synthesize-audio", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        job_id: data.job_id,
-        spec: data.spec,
-        use_tts: $("useTts").checked,
-        voice_model: "aura-2-thalia-en",
-      }),
-    });
     $("renderProgress").classList.add("hidden");
-    showPlayer(data.job_id, audioRes.meta, audioRes.spec);
-    showMsg("genMessage", "Ready — playing instantly!");
-    loadStats(); loadLibrary();
+    const meta = data.meta || {
+      job_id: data.job_id,
+      title: data.spec.title,
+      renderer: "chalkboard",
+      engine: data.spec.engine,
+      engine_label: data.spec.engine_label,
+      openai_usage: data.openai_usage,
+      render: { duration_seconds: data.spec.target_duration_sec || secs },
+    };
+    await showPlayer(data.job_id, meta, data.spec);
+    if (wantMp4) {
+      await exportCurrentChalkboardMp4(data.job_id);
+    } else {
+      showMsg("genMessage", "Ready — interactive Chalkboard 3D/2D scene loaded!");
+      loadStats(); loadLibrary();
+    }
   } catch (e) {
     $("renderProgress").classList.add("hidden");
     if (e.status === 401) {
@@ -1333,7 +1510,7 @@ async function generateSpec() {
     }
   } finally {
     btn.disabled = false;
-    btn.textContent = `Create ${getSelectedSeconds()}s Explainer Video`;
+    btn.textContent = "Generate Chalkboard Video";
   }
 }
 
@@ -1356,9 +1533,11 @@ function renderLibraryGrid() {
   grid.innerHTML = filtered.length ? filtered.map((m) => {
     const r = m.render || {};
     const dur = r.duration_seconds ? `${Math.round(Number(r.duration_seconds))}s` : "";
+    const tagTxt = m.renderer === "chalkboard" ? (m.engine_label || "Chalkboard 3D/2D") : (m.mode === "concept" ? "Concept" : "Question");
+    const tagCls = m.renderer === "chalkboard" ? "green" : (m.mode === "concept" ? "green" : "amber");
     return `<div class="lib-card">
       <div class="lib-card-top">
-        <span class="tag ${m.mode === "concept" ? "green" : "amber"}">${m.mode === "concept" ? "Concept" : "Question"}</span>
+        <span class="tag ${tagCls}">${escapeHtml(tagTxt)}</span>
         ${dur ? `<span class="lib-dur">${dur}</span>` : ""}
       </div>
       <h4>${escapeHtml(m.title || m.job_id)}</h4>
@@ -1395,10 +1574,8 @@ async function loadLibrary() {
 }
 
 function getSelectedSeconds() {
-  if (state.targetSeconds === "custom") {
-    return Math.max(15, Math.min(120, Number($("customSeconds").value) || 60));
-  }
-  return Number(state.targetSeconds) || 60;
+  if ($("cbTargetSec")) return Math.max(15, Math.min(120, Number($("cbTargetSec").value) || 35));
+  return 35;
 }
 
 function wireEvents() {
@@ -1512,6 +1689,25 @@ function wireEvents() {
   dz.addEventListener("dragover", (e) => { e.preventDefault(); dz.classList.add("drag"); });
   dz.addEventListener("dragleave", () => dz.classList.remove("drag"));
   dz.addEventListener("drop", (e) => { e.preventDefault(); dz.classList.remove("drag"); handleFile(e.dataTransfer.files[0]); });
+  window.addEventListener("paste", (e) => {
+    if (state.activeView !== "studio") return;
+    const items = e.clipboardData?.items || [];
+    for (const it of items) {
+      if (it.type && it.type.startsWith("image/")) {
+        const f = it.getAsFile();
+        if (f) { switchTab("image"); handleFile(f); break; }
+      }
+    }
+  });
+  if ($("cbTabHtml")) $("cbTabHtml").addEventListener("click", () => {
+    if (state.currentJobId) setChalkboardViewMode("html", state.currentJobId, Boolean(state.currentMeta?.has_video));
+  });
+  if ($("cbTabMp4")) $("cbTabMp4").addEventListener("click", () => {
+    if (state.currentJobId && state.currentMeta?.has_video) setChalkboardViewMode("mp4", state.currentJobId, true);
+  });
+  if ($("btnExportCbMp4")) $("btnExportCbMp4").addEventListener("click", () => {
+    if (state.currentJobId) exportCurrentChalkboardMp4(state.currentJobId);
+  });
 
   $("btnGenerateSpec").addEventListener("click", generateSpec);
   $("btnRefreshLib").addEventListener("click", () => { loadLibrary(); loadStats(); });
@@ -1611,21 +1807,6 @@ function wireEvents() {
     });
   }
   $("btnClosePdf").addEventListener("click", () => { $("pdfModal").classList.add("hidden"); $("pdfFrame").src = ""; });
-  document.querySelectorAll("#tierButtons .tier-btn[data-sec]").forEach((b) => {
-    b.addEventListener("click", () => {
-      document.querySelectorAll("#tierButtons .tier-btn[data-sec]").forEach((x) => x.classList.remove("active"));
-      b.classList.add("active");
-      const sec = b.dataset.sec;
-      state.targetSeconds = sec;
-      $("customSeconds").classList.toggle("hidden", sec !== "custom");
-      const label = sec === "custom" ? `${getSelectedSeconds()}s` : `${sec}s`;
-      $("btnGenerateSpec").textContent = `Create ${label} Explainer Video`;
-      if (sec !== "custom") $("customSeconds").value = sec;
-    });
-  });
-  $("customSeconds").addEventListener("input", () => {
-    $("btnGenerateSpec").textContent = `Create ${getSelectedSeconds()}s Explainer Video`;
-  });
 }
 
 (async function init() {

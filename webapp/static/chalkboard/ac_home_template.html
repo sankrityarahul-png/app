@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>How a Home Air Conditioner Works — Chalkboard 3D</title>
+<link rel="stylesheet" href="vendor/katex/katex.min.css" />
+<style>
+  :root {
+    --bg: #1C1C1C;
+    --bg-subtle: #252525;
+    --grid: #2E2E2E;
+    --focus-primary: #E8D44D;
+    --focus-secondary: #6EC6E8;
+    --context-muted: #9A9384;
+    --accent-warm: #E07856;
+    --accent-cool: #7BD3F7;
+    --accent-meta: #B49FE3;
+    --body: #F5F0E8;
+    --stroke-muted: #8A8476;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; background: #111; color: var(--body);
+    font-family: "KaTeX_Main", "Cambria", "Georgia", serif;
+    overflow: hidden; display: flex; align-items: center; justify-content: center;
+  }
+  #stage {
+    position: relative; flex: 0 0 1280px; width: 1280px; height: 720px; background: var(--bg);
+    overflow: hidden; box-shadow: 0 24px 80px rgba(0,0,0,0.65); transform-origin: center center;
+  }
+  body.export #stage { box-shadow: none; }
+
+  #header {
+    position: absolute; left: 48px; right: 48px; top: 20px; height: 62px;
+    display: flex; align-items: baseline; justify-content: space-between; gap: 20px;
+    border-bottom: 1.5px solid var(--grid); padding-bottom: 10px; z-index: 20;
+  }
+  #title { font-size: 33px; font-weight: 400; color: var(--body); white-space: nowrap; }
+  #subtitle {
+    font-size: 13px; color: var(--context-muted); letter-spacing: 0.08em;
+    text-transform: uppercase; white-space: nowrap; flex-shrink: 0;
+  }
+
+  #main {
+    position: absolute; left: 28px; right: 34px; top: 96px; bottom: 34px;
+    display: flex; gap: 18px;
+  }
+  body.export #main { bottom: 24px; }
+
+  #left-zone {
+    position: relative; flex: 0 0 740px; height: 100%;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  #ac-wrap { position: relative; width: 740px; height: 472px; overflow: hidden; border-radius: 10px; }
+  #ac-canvas { position: absolute; inset: 0; width: 740px; height: 472px; display: block; }
+  #overlay { position: absolute; inset: 0; pointer-events: none; }
+  .tag3d {
+    position: absolute; transform: translate(-50%, -50%);
+    font-size: 14px; font-weight: 700; white-space: nowrap;
+    padding: 3px 8px; border-radius: 6px;
+    background: rgba(24, 24, 24, 0.86);
+    border: 1px solid rgba(255,255,255,0.10);
+    font-family: ui-sans-serif, system-ui, sans-serif;
+  }
+  .tag3d.active {
+    border-color: #E8D44D;
+    box-shadow: 0 0 14px rgba(232,212,77,0.35);
+    color: #E8D44D !important;
+  }
+  .zone-pill {
+    position: absolute; top: 10px;
+    font-family: ui-sans-serif, system-ui, sans-serif;
+    font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase;
+    padding: 4px 10px; border-radius: 999px; font-weight: 700;
+  }
+  #pill-in { left: 14px; background: rgba(110,198,232,0.18); color: #7BD3F7; border: 1px solid rgba(123,211,247,0.35); }
+  #pill-out { right: 14px; background: rgba(224,120,86,0.18); color: #E07856; border: 1px solid rgba(224,120,86,0.35); }
+
+  /* Compact 4-stage refrigeration cycle HUD strip */
+  #cycle-hud {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+    height: 108px;
+  }
+  .stage-card {
+    background: var(--bg-subtle); border: 1.5px solid var(--grid); border-radius: 10px;
+    padding: 10px 11px; display: flex; flex-direction: column; justify-content: space-between;
+    font-family: ui-sans-serif, system-ui, sans-serif;
+  }
+  .stage-card.active {
+    border-color: var(--focus-primary);
+    box-shadow: 0 0 18px rgba(232,212,77,0.16);
+  }
+  .sc-title { font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+  .sc-temp { font-size: 21px; font-weight: 700; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .sc-state { font-size: 11px; color: var(--context-muted); }
+
+  #right-zone {
+    flex: 1; min-width: 0; height: 100%;
+    display: flex; flex-direction: column; justify-content: flex-start;
+    padding: 14px 8px 8px 4px; overflow: hidden;
+  }
+  #step-badge {
+    display: inline-block; align-self: flex-start;
+    font-family: ui-sans-serif, system-ui, sans-serif;
+    font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--bg); background: var(--focus-primary);
+    padding: 4px 10px; border-radius: 999px; font-weight: 700; margin-bottom: 12px;
+  }
+  #step-heading {
+    font-size: 27px; color: var(--body); line-height: 1.24;
+    margin-bottom: 18px; min-height: 66px;
+  }
+  #step-body { flex: 1; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .item-text { font-size: 20px; line-height: 1.44; color: var(--body); overflow-wrap: break-word; }
+  .item-note { font-size: 17px; line-height: 1.4; color: var(--context-muted); overflow-wrap: break-word; }
+  .item-eq {
+    font-size: 22px; text-align: center; color: var(--focus-primary);
+    padding: 13px 12px; border-radius: 10px;
+    background: var(--bg-subtle); border: 1.5px solid var(--grid);
+    max-width: 100%; overflow: hidden;
+  }
+  .item-eq.accent { border-color: var(--focus-primary); box-shadow: 0 0 22px rgba(232,212,77,0.12); }
+
+  #progress-bar {
+    position: absolute; left: 48px; right: 48px; bottom: 10px; height: 3px;
+    background: var(--grid); border-radius: 2px; overflow: hidden;
+  }
+  #progress-fill { height: 100%; width: 0%; background: var(--focus-primary); }
+  #controls {
+    position: absolute; left: 36px; right: 36px; bottom: 6px; height: 28px;
+    display: flex; align-items: center; gap: 12px;
+    font-family: ui-sans-serif, system-ui, sans-serif; font-size: 12px; color: var(--context-muted);
+  }
+  body.export #controls { display: none; }
+  #play-btn {
+    background: var(--bg-subtle); border: 1px solid var(--stroke-muted); color: var(--body);
+    border-radius: 6px; padding: 3px 10px; cursor: pointer;
+  }
+  #scrubber { flex: 1; accent-color: var(--focus-primary); }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="header">
+    <div id="title"></div>
+    <div id="subtitle"></div>
+  </div>
+  <div id="main">
+    <div id="left-zone">
+      <div id="ac-wrap">
+        <canvas id="ac-canvas"></canvas>
+        <div id="pill-in" class="zone-pill">Indoor Room &middot; <span id="room-temp">34&deg;C</span></div>
+        <div id="pill-out" class="zone-pill">Outdoors &middot; <span id="out-temp">38&deg;C</span></div>
+        <div id="overlay"></div>
+      </div>
+      <div id="cycle-hud">
+        <div class="stage-card" id="card-0">
+          <div class="sc-title" style="color:#7BD3F7">1. Evaporator</div>
+          <div class="sc-temp" style="color:#7BD3F7" id="t-evap">4&deg;C</div>
+          <div class="sc-state">Absorbs room heat Q<sub>C</sub></div>
+        </div>
+        <div class="stage-card" id="card-1">
+          <div class="sc-title" style="color:#E07856">2. Compressor</div>
+          <div class="sc-temp" style="color:#E07856" id="t-comp">75&deg;C</div>
+          <div class="sc-state">Squeezes gas (+work W)</div>
+        </div>
+        <div class="stage-card" id="card-2">
+          <div class="sc-title" style="color:#E8A64D">3. Condenser</div>
+          <div class="sc-temp" style="color:#E8A64D" id="t-cond">48&deg;C</div>
+          <div class="sc-state">Dumps heat Q<sub>H</sub> outside</div>
+        </div>
+        <div class="stage-card" id="card-3">
+          <div class="sc-title" style="color:#B49FE3">4. Exp. Valve</div>
+          <div class="sc-temp" style="color:#B49FE3" id="t-valve">&minus;2&deg;C</div>
+          <div class="sc-state">Pressure drops sharply</div>
+        </div>
+      </div>
+    </div>
+    <div id="right-zone">
+      <div id="step-badge"></div>
+      <div id="step-heading"></div>
+      <div id="step-body"></div>
+    </div>
+  </div>
+  <div id="progress-bar"><div id="progress-fill"></div></div>
+  <div id="controls">
+    <button id="play-btn">Pause</button>
+    <input id="scrubber" type="range" min="0" max="35" step="0.01" value="0" />
+    <span id="time-label">0:00 / 0:35</span>
+  </div>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<script src="vendor/katex/katex.min.js"></script>
+<script>
+(() => {
+  const SPEC = window.__SPEC || {
+    title: "How a Home Air Conditioner Works",
+    subtitle: "Thermodynamics · Split AC Cycle",
+    params: { room_start_c: 34, room_end_c: 22, outdoor_c: 38, evap_c: 4, comp_c: 75, cond_c: 48, valve_c: -2 },
+    steps: [{ badge: "Step 1 of 5", heading: "Heat moves inside to outside", duration: 7, items: [] }],
+  };
+  const isExport = new URLSearchParams(location.search).get("export") === "1";
+  if (isExport) document.body.classList.add("export");
+  const stage = document.getElementById("stage");
+  function fit() {
+    if (isExport) { stage.style.transform = "none"; return; }
+    stage.style.transform = `scale(${Math.min(window.innerWidth / 1280, window.innerHeight / 720)})`;
+  }
+  window.addEventListener("resize", fit); fit();
+
+  const P = SPEC.params || {};
+  const ROOM_START = Number(P.room_start_c ?? 34);
+  const ROOM_END = Number(P.room_end_c ?? 22);
+  document.getElementById("out-temp").textContent = `${P.outdoor_c ?? 38}\u00B0C`;
+  document.getElementById("t-evap").textContent = `${P.evap_c ?? 4}\u00B0C`;
+  document.getElementById("t-comp").textContent = `${P.comp_c ?? 75}\u00B0C`;
+  document.getElementById("t-cond").textContent = `${P.cond_c ?? 48}\u00B0C`;
+  document.getElementById("t-valve").textContent = `${String(P.valve_c ?? -2).replace("-", "\u2212")}\u00B0C`;
+
+  document.getElementById("title").textContent = SPEC.title || "How a Home Air Conditioner Works";
+  document.getElementById("subtitle").textContent = SPEC.subtitle || "Thermodynamics · 3D Split AC";
+
+  const STEPS = SPEC.steps || [];
+  let acc = 0;
+  const stepStarts = STEPS.map((s) => { const st = acc; acc += Math.max(2, Number(s.duration || 7)); return st; });
+  const TOTAL_DURATION = Math.max(5, acc);
+  window.__TOTAL_DURATION = TOTAL_DURATION;
+  document.getElementById("scrubber").max = TOTAL_DURATION.toFixed(2);
+
+  function renderMixed(el, text) {
+    el.innerHTML = "";
+    const parts = String(text ?? "").split(/(\$[^$]+\$)/g);
+    for (const part of parts) {
+      if (!part) continue;
+      if (part.startsWith("$") && part.endsWith("$") && part.length >= 2) {
+        const sp = document.createElement("span");
+        try { katex.render(part.slice(1, -1), sp, { throwOnError: false }); }
+        catch { sp.textContent = part; }
+        el.appendChild(sp);
+      } else {
+        const bps = part.split(/(\*\*[^*]+\*\*)/g);
+        for (const bp of bps) {
+          if (bp.startsWith("**") && bp.endsWith("**")) {
+            const b = document.createElement("b"); b.textContent = bp.slice(2, -2); el.appendChild(b);
+          } else { el.appendChild(document.createTextNode(bp)); }
+        }
+      }
+    }
+  }
+  function buildStepDOM(idx) {
+    const s = STEPS[idx];
+    document.getElementById("step-badge").textContent = s.badge || `Step ${idx + 1} of ${STEPS.length}`;
+    document.getElementById("step-heading").textContent = s.heading || "";
+    const body = document.getElementById("step-body");
+    body.innerHTML = "";
+    const els = [];
+    for (const item of s.items || []) {
+      const div = document.createElement("div");
+      if (item.kind === "eq") {
+        div.className = "item-eq" + (item.accent ? " accent" : "");
+        try { katex.render(String(item.tex || "").replace(/^\$+|\$+$/g, ""), div, { throwOnError: false }); }
+        catch { div.textContent = item.tex || ""; }
+      } else if (item.kind === "note") {
+        div.className = "item-note"; renderMixed(div, item.tex || "");
+      } else {
+        div.className = "item-text"; renderMixed(div, item.tex || "");
+      }
+      body.appendChild(div); els.push(div);
+    }
+    return els;
+  }
+
+  // Three.js Split AC 3D Cutaway
+  const canvas = document.getElementById("ac-canvas");
+  const W = 740, H = 472;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1); renderer.setSize(W, H, false); renderer.setClearColor(0x1C1C1C, 1);
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x1C1C1C);
+  const camera = new THREE.PerspectiveCamera(34, W / H, 0.1, 100);
+  camera.position.set(0.3, 1.5, 11.4);
+  camera.lookAt(0, -0.1, 0);
+
+  scene.add(new THREE.AmbientLight(0xffffff, 0.72));
+  const key = new THREE.DirectionalLight(0xfff5e4, 0.9); key.position.set(4, 7, 8); scene.add(key);
+  const rim = new THREE.DirectionalLight(0x6EC6E8, 0.35); rim.position.set(-5, 3, 2); scene.add(rim);
+
+  // Background zone panels: Indoor (cool tint, left) vs Outdoor (warm tint, right)
+  const bgIn = new THREE.Mesh(
+    new THREE.PlaneGeometry(5.8, 5.4),
+    new THREE.MeshBasicMaterial({ color: 0x182532 })
+  );
+  bgIn.position.set(-2.95, 0, -1.6);
+  const bgOut = new THREE.Mesh(
+    new THREE.PlaneGeometry(5.8, 5.4),
+    new THREE.MeshBasicMaterial({ color: 0x2a1d19 })
+  );
+  bgOut.position.set(2.95, 0, -1.6);
+  scene.add(bgIn, bgOut);
+
+  // Central house wall cutaway
+  const wall = new THREE.Mesh(
+    new THREE.BoxGeometry(0.42, 5.4, 1.6),
+    new THREE.MeshStandardMaterial({ color: 0x3b3d42, roughness: 0.85, metalness: 0.08 })
+  );
+  wall.position.set(0, 0, -0.45);
+  scene.add(wall);
+
+  // Subtle floor
+  const floor = new THREE.Mesh(
+    new THREE.BoxGeometry(11.6, 0.18, 2.2),
+    new THREE.MeshStandardMaterial({ color: 0x2a2a2d, roughness: 0.9 })
+  );
+  floor.position.set(0, -2.55, -0.35);
+  scene.add(floor);
+
+  // ── 1. INDOOR EVAPORATOR UNIT (top-left) ──
+  const evapShell = new THREE.Mesh(
+    new THREE.BoxGeometry(3.2, 1.28, 1.05),
+    new THREE.MeshStandardMaterial({ color: 0xd9dce2, roughness: 0.35, metalness: 0.15, transparent: true, opacity: 0.24 })
+  );
+  evapShell.position.set(-2.65, 1.08, 0);
+  const evapEdge = new THREE.LineSegments(
+    new THREE.EdgesGeometry(new THREE.BoxGeometry(3.2, 1.28, 1.05)),
+    new THREE.LineBasicMaterial({ color: 0x7BD3F7, transparent: true, opacity: 0.65 })
+  );
+  evapEdge.position.copy(evapShell.position);
+  scene.add(evapShell, evapEdge);
+
+  // Serpentine cold evaporator coil fins inside indoor unit
+  const evapMat = new THREE.MeshStandardMaterial({ color: 0x7BD3F7, emissive: 0x4ba3c7, emissiveIntensity: 0.55, roughness: 0.25, metalness: 0.6 });
+  for (let i = 0; i < 4; i++) {
+    const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 2.55, 14), evapMat);
+    tube.rotation.z = Math.PI / 2;
+    tube.position.set(-2.65, 0.72 + i * 0.24, 0.1);
+    scene.add(tube);
+  }
+
+  // Animated cool air puffs blowing down-left into the indoor room
+  const coolPuffs = [];
+  for (let i = 0; i < 9; i++) {
+    const m = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.032, 0.032, 0.48, 8),
+      new THREE.MeshBasicMaterial({ color: 0x7BD3F7, transparent: true, opacity: 0.65 })
+    );
+    m.rotation.z = 0.52;
+    scene.add(m);
+    coolPuffs.push({ m, lane: i % 3, phase: (i / 9) });
+  }
+
+  // ── 2. OUTDOOR CONDENSER UNIT SHELL (right) ──
+  const outShell = new THREE.Mesh(
+    new THREE.BoxGeometry(3.45, 2.85, 1.25),
+    new THREE.MeshStandardMaterial({ color: 0x555961, roughness: 0.55, metalness: 0.3, transparent: true, opacity: 0.20 })
+  );
+  outShell.position.set(2.68, -0.05, -0.05);
+  const outEdge = new THREE.LineSegments(
+    new THREE.EdgesGeometry(new THREE.BoxGeometry(3.45, 2.85, 1.25)),
+    new THREE.LineBasicMaterial({ color: 0xE07856, transparent: true, opacity: 0.55 })
+  );
+  outEdge.position.copy(outShell.position);
+  scene.add(outShell, outEdge);
+
+  // Hot Condenser serpentine tubes (right side of outdoor unit)
+  const condMat = new THREE.MeshStandardMaterial({ color: 0xE07856, emissive: 0xb84829, emissiveIntensity: 0.55, roughness: 0.3, metalness: 0.55 });
+  for (let i = 0; i < 5; i++) {
+    const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.85, 14), condMat);
+    tube.rotation.z = Math.PI / 2;
+    tube.position.set(3.25, -0.25 + i * 0.32, 0.05);
+    scene.add(tube);
+  }
+
+  // Spinning Outdoor Exhaust Fan (top-left of outdoor unit)
+  const fanGroup = new THREE.Group();
+  fanGroup.position.set(1.65, 0.52, 0.48);
+  const fanHub = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.16, 0.16, 0.18, 16),
+    new THREE.MeshStandardMaterial({ color: 0x3b3d42, metalness: 0.7, roughness: 0.3 })
+  );
+  fanHub.rotation.x = Math.PI / 2;
+  fanGroup.add(fanHub);
+  const bladeMat = new THREE.MeshStandardMaterial({ color: 0xd0d4dc, roughness: 0.35, metalness: 0.35 });
+  for (let i = 0; i < 4; i++) {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.58, 0.04), bladeMat);
+    const pivot = new THREE.Group();
+    b.position.y = 0.34;
+    pivot.add(b);
+    pivot.rotation.z = i * (Math.PI / 2);
+    fanGroup.add(pivot);
+  }
+  scene.add(fanGroup);
+
+  // Animated warm exhaust puffs blowing right/outward from condenser
+  const hotPuffs = [];
+  for (let i = 0; i < 6; i++) {
+    const m = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.032, 0.032, 0.46, 8),
+      new THREE.MeshBasicMaterial({ color: 0xE07856, transparent: true, opacity: 0.65 })
+    );
+    m.rotation.z = Math.PI / 2;
+    scene.add(m);
+    hotPuffs.push({ m, lane: i % 3, phase: i / 6 });
+  }
+
+  // ── 3. COMPRESSOR (bottom-left of outdoor unit) ──
+  const compMat = new THREE.MeshStandardMaterial({ color: 0x454952, emissive: 0x99351c, emissiveIntensity: 0.25, roughness: 0.35, metalness: 0.75 });
+  const compressor = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.92, 22), compMat);
+  compressor.position.set(1.72, -0.92, 0.1);
+  const compCap = new THREE.Mesh(new THREE.SphereGeometry(0.42, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), compMat);
+  compCap.position.set(1.72, -0.46, 0.1);
+  scene.add(compressor, compCap);
+
+  // ── 4. EXPANSION VALVE (brass constriction on bottom return line!) ──
+  const valveMat = new THREE.MeshStandardMaterial({ color: 0xE8D44D, emissive: 0x8a791f, emissiveIntensity: 0.3, roughness: 0.28, metalness: 0.8 });
+  const valveL = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.42, 16), valveMat);
+  valveL.rotation.z = -Math.PI / 2; valveL.position.set(-0.98, -1.18, 0.1);
+  const valveR = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.42, 16), valveMat);
+  valveR.rotation.z = Math.PI / 2; valveR.position.set(-0.56, -1.18, 0.1);
+  scene.add(valveL, valveR);
+
+  // ── CLOSED REFRIGERANT LOOP PATH (exact clockwise thermodynamic order!) ──
+  // u in [0,0.25): Evaporator (cold -> cool vapor)
+  // u in [0.25,0.50): Suction line -> Compressor (cool -> HOT compressed gas)
+  // u in [0.50,0.75): Condenser (HOT gas -> warm liquid)
+  // u in [0.75,1.00): Liquid line -> Expansion valve -> icy cold mist!
+  const loopWaypoints = [
+    new THREE.Vector3(-4.02, 1.08, 0.1),  // 0: enter evap (icy cyan)
+    new THREE.Vector3(-1.25, 1.08, 0.1),  // 1: exit evap (cool blue)
+    new THREE.Vector3(0.85,  1.08, 0.1),  // 2: pass wall
+    new THREE.Vector3(0.85, -0.92, 0.1),  // 3: down to compressor
+    new THREE.Vector3(1.72, -0.92, 0.1),  // 4: compressor
+    new THREE.Vector3(2.25,  1.08, 0.1),  // 5: hot discharge up to condenser
+    new THREE.Vector3(4.15,  1.08, 0.1),  // 6: condenser top
+    new THREE.Vector3(4.15, -1.18, 0.1),  // 7: condenser bottom (warm liquid)
+    new THREE.Vector3(-0.77, -1.18, 0.1), // 8: expansion valve
+    new THREE.Vector3(-4.02, -1.18, 0.1), // 9: icy mist line
+    new THREE.Vector3(-4.02, 1.08, 0.1),  // back to evap
+  ];
+  function buildPipeSegment(a, b, color) {
+    const d = new THREE.Vector3().subVectors(b, a);
+    const m = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.068, 0.068, d.length(), 12),
+      new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.22, roughness: 0.35, metalness: 0.55 })
+    );
+    m.position.copy(a).add(b).multiplyScalar(0.5);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+    scene.add(m);
+  }
+  const segColors = [0x7BD3F7, 0x6EC6E8, 0x6EC6E8, 0x6EC6E8, 0xE07856, 0xE07856, 0xE07856, 0xE8A64D, 0x7BD3F7, 0x7BD3F7];
+  for (let i = 0; i < loopWaypoints.length - 1; i++) {
+    buildPipeSegment(loopWaypoints[i], loopWaypoints[i + 1], segColors[i]);
+  }
+
+  // Arc-length table for smooth uniform-speed refrigerant beads
+  const cumLen = [0];
+  for (let i = 1; i < loopWaypoints.length; i++) {
+    cumLen.push(cumLen[i - 1] + loopWaypoints[i].distanceTo(loopWaypoints[i - 1]));
+  }
+  const totalLoopLen = cumLen[cumLen.length - 1];
+  function sampleLoop(u) {
+    const target = ((u % 1) + 1) % 1 * totalLoopLen;
+    for (let i = 1; i < cumLen.length; i++) {
+      if (target <= cumLen[i]) {
+        const f = (target - cumLen[i - 1]) / (cumLen[i] - cumLen[i - 1]);
+        const pos = new THREE.Vector3().lerpVectors(loopWaypoints[i - 1], loopWaypoints[i], f);
+        return { pos, seg: i - 1 };
+      }
+    }
+    return { pos: loopWaypoints[0].clone(), seg: 0 };
+  }
+
+  const beads = [];
+  for (let i = 0; i < 18; i++) {
+    const mat = new THREE.MeshBasicMaterial({ color: 0x7BD3F7 });
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.105, 12, 12), mat);
+    scene.add(b); beads.push(b);
+  }
+
+  // Floating 3D labels
+  const overlay = document.getElementById("overlay");
+  function makeTag(txt, color) {
+    const el = document.createElement("div");
+    el.className = "tag3d"; el.style.color = color; el.innerHTML = txt;
+    overlay.appendChild(el); return el;
+  }
+  const tagEvap = makeTag("Evaporator (Cold)", "#7BD3F7");
+  const tagComp = makeTag("Compressor", "#E07856");
+  const tagCond = makeTag("Condenser (Hot)", "#E8A64D");
+  const tagValve = makeTag("Expansion Valve", "#B49FE3");
+  const tagCool = makeTag("Cool air &darr;", "#7BD3F7");
+  const tagHeat = makeTag("Hot air out &rarr;", "#E07856");
+
+  function placeTag(el, v, active = false) {
+    const p = v.clone().project(camera);
+    el.style.left = `${(p.x * 0.5 + 0.5) * W}px`;
+    el.style.top = `${(-p.y * 0.5 + 0.5) * H}px`;
+    el.classList.toggle("active", active);
+  }
+
+  const easeOut = (x) => 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3);
+  let activeIdx = -1, activeEls = [], curTime = 0, playing = !isExport, lastTs = null;
+
+  function setFrameTime(tSec) {
+    curTime = Math.max(0, Math.min(TOTAL_DURATION, Number(tSec) || 0));
+    document.getElementById("progress-fill").style.width = `${(curTime / TOTAL_DURATION * 100).toFixed(2)}%`;
+    document.getElementById("scrubber").value = curTime.toFixed(2);
+    const fmt = (s) => `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,"0")}`;
+    document.getElementById("time-label").textContent = `${fmt(curTime)} / ${fmt(TOTAL_DURATION)}`;
+
+    let sIdx = 0;
+    for (let i = 0; i < stepStarts.length; i++) if (curTime >= stepStarts[i]) sIdx = i;
+    if (sIdx !== activeIdx) { activeIdx = sIdx; activeEls = buildStepDOM(sIdx); }
+    const localT = curTime - stepStarts[sIdx];
+    activeEls.forEach((el, i) => {
+      const a = easeOut((localT - i * 0.4) / 0.45);
+      el.style.opacity = a.toFixed(3);
+      el.style.transform = `translateY(${((1 - a) * 10).toFixed(1)}px)`;
+    });
+
+    // Active stage highlight (Step 0=Evap, 1=Comp, 2=Cond, 3=Valve, 4=Full Cycle!)
+    const activeStage = sIdx <= 3 ? sIdx : -1;
+    for (let i = 0; i < 4; i++) {
+      document.getElementById(`card-${i}`).classList.toggle("active", i === activeStage || sIdx === 4);
+    }
+
+    // Room cools smoothly from ROOM_START -> ROOM_END
+    const roomT = ROOM_START + (ROOM_END - ROOM_START) * (curTime / TOTAL_DURATION);
+    document.getElementById("room-temp").textContent = `${Math.round(roomT)}\u00B0C`;
+
+    // Slight lively camera sway
+    const sway = Math.sin(curTime * 0.25) * 0.35;
+    camera.position.set(0.15 + sway, 1.35 + Math.cos(curTime * 0.2) * 0.14, 12.5);
+    camera.lookAt(0.15, -0.05, 0);
+
+    // Compressor subtle mechanical pulse + fan spin
+    const pulse = 1.0 + 0.03 * Math.sin(curTime * 16.0);
+    compressor.scale.set(pulse, 1.0, pulse);
+    fanGroup.rotation.z = -curTime * 8.5;
+
+    // Cool indoor air puffs moving down-left
+    coolPuffs.forEach((p) => {
+      const f = (p.phase + curTime * 0.55) % 1;
+      const x = -3.45 + p.lane * 0.78 - f * 0.65;
+      const y = 0.28 - f * 1.35;
+      p.m.position.set(x, y, 0.25);
+      p.m.material.opacity = Math.sin(f * Math.PI) * 0.72;
+    });
+    // Hot outdoor exhaust puffs moving right
+    hotPuffs.forEach((p) => {
+      const f = (p.phase + curTime * 0.65) % 1;
+      const x = 4.35 + f * 1.25;
+      const y = -0.15 + p.lane * 0.62;
+      p.m.position.set(x, y, 0.15);
+      p.m.material.opacity = Math.sin(f * Math.PI) * 0.72;
+    });
+
+    // Move refrigerant beads with exact phase colors!
+    const baseU = curTime * 0.085;
+    beads.forEach((b, i) => {
+      const { pos, seg } = sampleLoop(baseU + i / beads.length);
+      b.position.copy(pos);
+      b.material.color.setHex(segColors[seg]);
+    });
+
+    placeTag(tagEvap, new THREE.Vector3(-2.65, 2.02, 0.2), activeStage === 0);
+    placeTag(tagComp, new THREE.Vector3(1.72, -1.68, 0.2), activeStage === 1);
+    placeTag(tagCond, new THREE.Vector3(3.15, 1.72, 0.2), activeStage === 2);
+    placeTag(tagValve, new THREE.Vector3(-0.78, -1.78, 0.2), activeStage === 3);
+    placeTag(tagCool, new THREE.Vector3(-2.85, -0.58, 0.4), false);
+    placeTag(tagHeat, new THREE.Vector3(4.55, 1.38, 0.35), false);
+
+    renderer.render(scene, camera);
+    return true;
+  }
+
+  function raf(ts) {
+    if (!isExport && playing) {
+      if (lastTs != null) {
+        curTime += (ts - lastTs) / 1000;
+        if (curTime >= TOTAL_DURATION) curTime = 0;
+        setFrameTime(curTime);
+      }
+      lastTs = ts;
+    } else lastTs = null;
+    requestAnimationFrame(raf);
+  }
+  document.getElementById("play-btn").addEventListener("click", (e) => {
+    playing = !playing; e.target.textContent = playing ? "Pause" : "Play";
+  });
+  document.getElementById("scrubber").addEventListener("input", (e) => {
+    playing = false; document.getElementById("play-btn").textContent = "Play";
+    setFrameTime(parseFloat(e.target.value));
+  });
+
+  window.__READY = false;
+  window.__setFrameTime = setFrameTime;
+  setFrameTime(0);
+  document.fonts.ready.then(() => { window.__READY = true; });
+  requestAnimationFrame(raf);
+})();
+</script>
+</body>
+</html>

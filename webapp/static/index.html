@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=20261229_06" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261231_cb1" />
   <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
@@ -415,9 +415,9 @@
     <section class="view" id="view-studio">
       <div class="page-head-box">
         <div>
-          <span class="phb-kicker">STUDIO</span>
-          <h1>Step-by-Step Explainer Studio</h1>
-          <p>Upload a question photo, paste a PYQ, or type any concept name to get clear notes and calm voice narration.</p>
+          <span class="phb-kicker">CHALKBOARD STUDIO</span>
+          <h1>Interactive 3D &amp; 2D Explainer Studio</h1>
+          <p>Upload a question photo, paste a PYQ, or type any topic to generate an animated Chalkboard Three.js + KaTeX explainer video.</p>
         </div>
         <div class="phb-links">
           <button type="button" class="btn btn-ghost btn-sm" data-quick-view="pyq">Browse PYQs</button>
@@ -453,8 +453,8 @@
               <input type="file" id="imageInput" accept="image/*" hidden />
               <div id="dropPrompt">
                 <div class="drop-icon"><i data-ico="upload"></i></div>
-                <strong>Drop question screenshot here</strong>
-                <span>PNG, JPG, or WEBP — or switch to Previous Papers / Generate Questions</span>
+                <strong>Drop or paste question screenshot here</strong>
+                <span>PNG, JPG, or WEBP — press Ctrl+V to paste, or pick any PYQ</span>
               </div>
               <img id="imagePreview" class="preview-img hidden" alt="Question preview" />
             </label>
@@ -481,32 +481,53 @@
 
           <div class="tab-panel" id="panel-concept">
             <div class="field" style="margin:0;">
-              <input type="text" id="conceptTitle" aria-label="Concept or topic to explain" placeholder="Type any concept (e.g. Ohm's Law, SN1 vs SN2, Projectile Motion, DNA Replication)..." />
+              <input type="text" id="conceptTitle" aria-label="Concept or topic to explain" placeholder="Type any topic (e.g. How AC works, Home split AC, Darwin evolution, Bike engine, DC motor, sin(x) derivative)..." />
             </div>
           </div>
 
           <hr class="divider" />
 
           <div class="field">
-            <label>Video Length</label>
-            <div class="tier-row" id="tierButtons">
-              <button type="button" class="tier-btn" data-sec="30"><b>30s</b><span>Short</span></button>
-              <button type="button" class="tier-btn active" data-sec="60"><b>60s</b><span>Standard</span></button>
-              <button type="button" class="tier-btn" data-sec="90"><b>90s</b><span>Detailed</span></button>
-              <button type="button" class="tier-btn" data-sec="custom"><b>Custom</b><span>15–120s</span></button>
-            </div>
-            <input type="number" id="customSeconds" class="hidden" value="60" min="15" max="120" step="5" placeholder="Enter seconds (15–120)" style="margin-top:8px" />
+            <label>Visual Engine</label>
+            <select id="cbEngineSelect">
+              <option value="auto" selected>Auto-select best engine (single API call)</option>
+              <option value="generic">Math / 2D Plot / 3D Vectors / Steps</option>
+              <option value="dc_motor_3d">3D DC Electric Motor</option>
+              <option value="ac_generator_3d">3D AC Generator &amp; Oscilloscope</option>
+              <option value="ac_home_split_3d">3D Home Split Air Conditioner</option>
+              <option value="darwin_natural_selection">Darwin Evolution Simulation</option>
+              <option value="bike_4stroke_engine_3d">3D 4-Stroke Motorcycle Engine</option>
+            </select>
           </div>
 
-          <div class="field">
+          <div class="cb-opts-row">
+            <div class="field" style="margin:0;">
+              <label>Reasoning Effort</label>
+              <select id="cbEffortSelect">
+                <option value="medium" selected>medium (best)</option>
+                <option value="low">low (cheaper)</option>
+                <option value="none">none (fastest)</option>
+              </select>
+            </div>
+            <div class="field" style="margin:0;">
+              <label>Target Length</label>
+              <select id="cbTargetSec">
+                <option value="25">25s Quick</option>
+                <option value="35" selected>35s Standard</option>
+                <option value="60">60s Detailed</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field" id="cbExportMp4Wrap" style="margin-top:10px;">
             <label class="toggle">
-              <input type="checkbox" id="useTts" checked />
-              <span>Include clear voice narration</span>
+              <input type="checkbox" id="cbExportMp4" />
+              <span>Also encode downloadable MP4 (local GPU)</span>
             </label>
           </div>
 
           <button class="btn btn-primary btn-block" id="btnGenerateSpec">
-            Create 60s Explainer Video
+            Generate Chalkboard Video
           </button>
           <div id="genMessage" class="msg-box hidden"></div>
         </div>
@@ -514,33 +535,35 @@
         <div class="card">
           <div class="card-head">
             <h2><span class="step-num">2</span> Your Video</h2>
+            <span id="costReceiptBadge" class="cost-chip hidden"></span>
           </div>
 
+          <div id="costReceipt" class="cost-receipt hidden"></div>
+
           <div id="workspaceEmpty" class="empty-state">
-            <span class="empty-badge">CLEAR TEXT &amp; VOICE EXPLAINER</span>
-            <h3>Your step-by-step explanation appears here</h3>
-            <p>Upload a <strong>question photo</strong>, pick any real <strong>PYQ</strong>, or ask a <strong>concept</strong> — explained clearly in plain text with calm voice narration.</p>
+            <span class="empty-badge">CHALKBOARD 3D &amp; 2D EXPLAINER</span>
+            <h3>Your interactive visual explainer appears here</h3>
+            <p>Upload a <strong>question photo</strong>, send any real <strong>PYQ</strong>, or ask any <strong>topic</strong> — powered by <strong>gpt-6-luna</strong> + Three.js, Canvas &amp; KaTeX.</p>
             <div class="studio-feature-grid">
               <div class="studio-feat">
-                <strong><i data-ico="file"></i> Structured Study Notes</strong>
-                <span>Every concept is broken into simple parts with bullet points, examples &amp; rules.</span>
+                <strong><i data-ico="layers"></i> 3D Cutaways &amp; Live Plots</strong>
+                <span>Interactive 3D motors, AC generators, split ACs, 4-stroke engines, evolution sims &amp; 2D/3D math plots.</span>
               </div>
               <div class="studio-feat">
-                <strong><i data-ico="edit"></i> Step-by-Step Solutions</strong>
-                <span>Questions show given values, formulas, substitutions &amp; reasons on one page.</span>
+                <strong><i data-ico="edit"></i> Crisp KaTeX Equations</strong>
+                <span>Every step reveals formulas, plotted curves, contact points &amp; highlighted MCQ answers.</span>
               </div>
               <div class="studio-feat">
-                <strong><i data-ico="headphones"></i> Calm Voice Narration</strong>
-                <span>Read along comfortably as every word highlights in sync with the audio.</span>
+                <strong><i data-ico="zap"></i> Instant &amp; Low Cost</strong>
+                <span>Plays immediately at 60 fps in your browser or exports to 1280&times;720 MP4 locally (~$0.50–$1.60 / 1K).</span>
               </div>
             </div>
-            <div id="detailedSolutionCard" class="solution-card hidden"></div>
           </div>
 
           <div id="workspaceActive" class="hidden">
             <div id="renderProgress" class="progress-card hidden">
               <div class="progress-top">
-                <span id="progressLabel">Creating your video...</span>
+                <span id="progressLabel">Creating your Chalkboard video...</span>
                 <span id="progressPct">0%</span>
               </div>
               <div class="progress-track">
@@ -549,11 +572,13 @@
             </div>
 
             <div id="playerWrap" class="player-wrap hidden">
-              <div class="canvas-stage">
+              <div class="canvas-stage" id="studioStage">
+                <iframe id="chalkboardFrame" class="cb-frame hidden" title="Interactive Chalkboard explainer" sandbox="allow-scripts allow-same-origin"></iframe>
+                <video id="chalkboardVideo" class="cb-video hidden" controls playsinline preload="metadata"></video>
                 <canvas id="liveCanvas"></canvas>
                 <audio id="liveAudio" preload="auto"></audio>
               </div>
-              <div class="live-controls">
+              <div class="live-controls" id="legacyControls">
                 <button type="button" class="btn btn-primary btn-sm" id="livePlayBtn">Pause</button>
                 <input type="range" id="liveScrub" class="live-scrub" min="0" max="1000" value="0" />
                 <span class="muted-sm live-time" id="liveTime">0:00 / 1:00</span>
@@ -565,13 +590,19 @@
                 </select>
               </div>
               <div class="player-bar">
-                <div>
+                <div style="min-width:0;">
                   <strong id="playerTitle"></strong>
                   <span class="muted-sm" id="playerMeta"></span>
                 </div>
-                <div class="mini-actions">
-                  <button type="button" class="btn btn-secondary btn-sm" id="liveDownloadBtn">Save Video</button>
-                  <a class="btn btn-ghost btn-sm hidden" id="btnDownload" download>MP4</a>
+                <div class="mini-actions cb-actions">
+                  <div class="cb-tabs hidden" id="cbModeTabs">
+                    <button type="button" class="cb-tab active" id="cbTabHtml">Interactive 3D/2D</button>
+                    <button type="button" class="cb-tab" id="cbTabMp4" disabled>MP4 Video</button>
+                  </div>
+                  <button type="button" class="btn btn-secondary btn-sm hidden" id="btnExportCbMp4">Export MP4</button>
+                  <a class="btn btn-ghost btn-sm hidden" id="btnOpenCbFullscreen" target="_blank" rel="noopener">Fullscreen</a>
+                  <button type="button" class="btn btn-secondary btn-sm hidden" id="liveDownloadBtn">Save Video</button>
+                  <a class="btn btn-ghost btn-sm hidden" id="btnDownload" download>Download MP4</a>
                 </div>
               </div>
             </div>
@@ -1395,6 +1426,6 @@
   <script src="/static/mock_tests.js?v=20261229_03"></script>
   <script src="/static/study_hub.js?v=20261229_03"></script>
   <script src="/static/imp_guides.js?v=20261229_05"></script>
-  <script src="/static/app.js?v=20261229_05"></script>
+  <script src="/static/app.js?v=20261231_cb1"></script>
 </body>
 </html>

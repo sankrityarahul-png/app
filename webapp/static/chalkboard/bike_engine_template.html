@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>How a Motorcycle Engine Works — Chalkboard 3D</title>
+<link rel="stylesheet" href="vendor/katex/katex.min.css" />
+<style>
+  :root {
+    --bg: #1C1C1C;
+    --bg-subtle: #252525;
+    --grid: #2E2E2E;
+    --focus-primary: #E8D44D;
+    --focus-secondary: #6EC6E8;
+    --context-muted: #9A9384;
+    --accent-warm: #E07856;
+    --accent-cool: #7BD3F7;
+    --accent-meta: #B49FE3;
+    --body: #F5F0E8;
+    --stroke-muted: #8A8476;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; background: #111; color: var(--body);
+    font-family: "KaTeX_Main", "Cambria", "Georgia", serif;
+    overflow: hidden; display: flex; align-items: center; justify-content: center;
+  }
+  #stage {
+    position: relative; flex: 0 0 1280px; width: 1280px; height: 720px; background: var(--bg);
+    overflow: hidden; box-shadow: 0 24px 80px rgba(0,0,0,0.65); transform-origin: center center;
+  }
+  body.export #stage { box-shadow: none; }
+
+  #header {
+    position: absolute; left: 48px; right: 48px; top: 20px; height: 62px;
+    display: flex; align-items: baseline; justify-content: space-between; gap: 20px;
+    border-bottom: 1.5px solid var(--grid); padding-bottom: 10px; z-index: 20;
+  }
+  #title { font-size: 33px; font-weight: 400; color: var(--body); white-space: nowrap; }
+  #subtitle {
+    font-size: 13px; color: var(--context-muted); letter-spacing: 0.08em;
+    text-transform: uppercase; white-space: nowrap; flex-shrink: 0;
+  }
+
+  #main {
+    position: absolute; left: 28px; right: 34px; top: 96px; bottom: 34px;
+    display: flex; gap: 18px;
+  }
+  body.export #main { bottom: 24px; }
+
+  #left-zone {
+    position: relative; flex: 0 0 740px; height: 100%;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  #eng-wrap {
+    position: relative; width: 740px; height: 472px;
+    overflow: hidden; border-radius: 10px; border: 1.5px solid var(--grid);
+    background: #171718;
+  }
+  #eng-canvas { position: absolute; inset: 0; width: 740px; height: 472px; display: block; }
+  #overlay { position: absolute; inset: 0; pointer-events: none; }
+  .tag3d {
+    position: absolute; transform: translate(-50%, -50%);
+    font-size: 13px; font-weight: 700; white-space: nowrap;
+    padding: 2px 7px; border-radius: 5px;
+    background: rgba(24,24,24,0.86); border: 1px solid rgba(255,255,255,0.10);
+    font-family: ui-sans-serif, system-ui, sans-serif;
+  }
+  .tag3d.active { border-color: #E8D44D; color: #E8D44D !important; box-shadow: 0 0 12px rgba(232,212,77,0.35); }
+  #hud-top {
+    position: absolute; right: 12px; top: 10px;
+    display: flex; gap: 9px; align-items: center;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px; color: var(--context-muted);
+    background: rgba(28,28,28,0.88); border: 1px solid var(--grid);
+    border-radius: 8px; padding: 4px 10px; z-index: 15;
+  }
+  #hud-top .val { color: var(--focus-primary); font-weight: 700; }
+
+  /* 4-stroke status strip */
+  #cycle-hud { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; height: 108px; }
+  .stroke-card {
+    background: var(--bg-subtle); border: 1.5px solid var(--grid); border-radius: 10px;
+    padding: 10px 11px; display: flex; flex-direction: column; justify-content: space-between;
+    font-family: ui-sans-serif, system-ui, sans-serif;
+  }
+  .stroke-card.active { border-color: var(--focus-primary); box-shadow: 0 0 18px rgba(232,212,77,0.16); }
+  .sc-title { font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+  .sc-deg { font-size: 19px; font-weight: 700; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .sc-desc { font-size: 11px; color: var(--context-muted); }
+
+  #right-zone {
+    flex: 1; min-width: 0; height: 100%;
+    display: flex; flex-direction: column; justify-content: flex-start;
+    padding: 14px 8px 8px 4px; overflow: hidden;
+  }
+  #step-badge {
+    display: inline-block; align-self: flex-start;
+    font-family: ui-sans-serif, system-ui, sans-serif;
+    font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--bg); background: var(--focus-primary);
+    padding: 4px 10px; border-radius: 999px; font-weight: 700; margin-bottom: 12px;
+  }
+  #step-heading {
+    font-size: 27px; color: var(--body); line-height: 1.24;
+    margin-bottom: 18px; min-height: 66px;
+  }
+  #step-body { flex: 1; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .item-text { font-size: 20px; line-height: 1.44; color: var(--body); overflow-wrap: break-word; }
+  .item-note { font-size: 17px; line-height: 1.4; color: var(--context-muted); overflow-wrap: break-word; }
+  .item-eq {
+    font-size: 21px; text-align: center; color: var(--focus-primary);
+    padding: 13px 12px; border-radius: 10px;
+    background: var(--bg-subtle); border: 1.5px solid var(--grid);
+    max-width: 100%; overflow: hidden;
+  }
+  .item-eq.accent { border-color: var(--focus-primary); box-shadow: 0 0 22px rgba(232,212,77,0.12); }
+
+  #progress-bar {
+    position: absolute; left: 48px; right: 48px; bottom: 10px; height: 3px;
+    background: var(--grid); border-radius: 2px; overflow: hidden;
+  }
+  #progress-fill { height: 100%; width: 0%; background: var(--focus-primary); }
+  #controls {
+    position: absolute; left: 36px; right: 36px; bottom: 6px; height: 28px;
+    display: flex; align-items: center; gap: 12px;
+    font-family: ui-sans-serif, system-ui, sans-serif; font-size: 12px; color: var(--context-muted);
+  }
+  body.export #controls { display: none; }
+  #play-btn {
+    background: var(--bg-subtle); border: 1px solid var(--stroke-muted); color: var(--body);
+    border-radius: 6px; padding: 3px 10px; cursor: pointer;
+  }
+  #scrubber { flex: 1; accent-color: var(--focus-primary); }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="header">
+    <div id="title"></div>
+    <div id="subtitle"></div>
+  </div>
+  <div id="main">
+    <div id="left-zone">
+      <div id="eng-wrap">
+        <canvas id="eng-canvas"></canvas>
+        <div id="hud-top">
+          <span>Crank: <span class="val" id="hud-deg">0&deg;</span></span>
+          <span>Stroke: <span class="val" id="hud-stroke">Intake</span></span>
+          <span>Valves: <span class="val" id="hud-valves">IN Open</span></span>
+        </div>
+        <div id="overlay"></div>
+      </div>
+      <div id="cycle-hud">
+        <div class="stroke-card" id="sc-0">
+          <div class="sc-title" style="color:#6EC6E8">1. Intake</div>
+          <div class="sc-deg" style="color:#6EC6E8">0&deg;&ndash;180&deg;</div>
+          <div class="sc-desc">Air-fuel drawn in</div>
+        </div>
+        <div class="stroke-card" id="sc-1">
+          <div class="sc-title" style="color:#E8D44D">2. Compression</div>
+          <div class="sc-deg" style="color:#E8D44D">180&deg;&ndash;360&deg;</div>
+          <div class="sc-desc">Both valves shut</div>
+        </div>
+        <div class="stroke-card" id="sc-2">
+          <div class="sc-title" style="color:#E07856">3. Power</div>
+          <div class="sc-deg" style="color:#E07856">360&deg;&ndash;540&deg;</div>
+          <div class="sc-desc">Spark ignites mix</div>
+        </div>
+        <div class="stroke-card" id="sc-3">
+          <div class="sc-title" style="color:#B49FE3">4. Exhaust</div>
+          <div class="sc-deg" style="color:#B49FE3">540&deg;&ndash;720&deg;</div>
+          <div class="sc-desc">Burnt gas pushed out</div>
+        </div>
+      </div>
+    </div>
+    <div id="right-zone">
+      <div id="step-badge"></div>
+      <div id="step-heading"></div>
+      <div id="step-body"></div>
+    </div>
+  </div>
+  <div id="progress-bar"><div id="progress-fill"></div></div>
+  <div id="controls">
+    <button id="play-btn">Pause</button>
+    <input id="scrubber" type="range" min="0" max="35" step="0.01" value="0" />
+    <span id="time-label">0:00 / 0:35</span>
+  </div>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<script src="vendor/katex/katex.min.js"></script>
+<script>
+(() => {
+  const SPEC = window.__SPEC || {
+    title: "How a Bike Engine Works",
+    subtitle: "4-Stroke Petrol Engine",
+    params: { compression_ratio: 10 },
+    steps: [{ badge: "Step 1 of 5", heading: "Intake stroke", duration: 7, items: [] }],
+  };
+  const isExport = new URLSearchParams(location.search).get("export") === "1";
+  if (isExport) document.body.classList.add("export");
+  const stage = document.getElementById("stage");
+  function fit() {
+    if (isExport) { stage.style.transform = "none"; return; }
+    stage.style.transform = `scale(${Math.min(window.innerWidth / 1280, window.innerHeight / 720)})`;
+  }
+  window.addEventListener("resize", fit); fit();
+
+  document.getElementById("title").textContent = SPEC.title || "How a Bike Engine Works";
+  document.getElementById("subtitle").textContent = SPEC.subtitle || "4-Stroke Petrol Engine";
+
+  const STEPS = SPEC.steps || [];
+  let acc = 0;
+  const stepStarts = STEPS.map((s) => { const st = acc; acc += Math.max(2, Number(s.duration || 7)); return st; });
+  const TOTAL_DURATION = Math.max(5, acc);
+  window.__TOTAL_DURATION = TOTAL_DURATION;
+  document.getElementById("scrubber").max = TOTAL_DURATION.toFixed(2);
+
+  function renderMixed(el, text) {
+    el.innerHTML = "";
+    for (const part of String(text ?? "").split(/(\$[^$]+\$)/g)) {
+      if (!part) continue;
+      if (part.startsWith("$") && part.endsWith("$") && part.length >= 2) {
+        const sp = document.createElement("span");
+        try { katex.render(part.slice(1, -1), sp, { throwOnError: false }); }
+        catch { sp.textContent = part; }
+        el.appendChild(sp);
+      } else {
+        for (const bp of part.split(/(\*\*[^*]+\*\*)/g)) {
+          if (bp.startsWith("**") && bp.endsWith("**")) {
+            const b = document.createElement("b"); b.textContent = bp.slice(2, -2); el.appendChild(b);
+          } else el.appendChild(document.createTextNode(bp));
+        }
+      }
+    }
+  }
+  function buildStepDOM(idx) {
+    const s = STEPS[idx];
+    document.getElementById("step-badge").textContent = s.badge || `Step ${idx + 1} of ${STEPS.length}`;
+    document.getElementById("step-heading").textContent = s.heading || "";
+    const body = document.getElementById("step-body");
+    body.innerHTML = "";
+    const els = [];
+    for (const item of s.items || []) {
+      const div = document.createElement("div");
+      if (item.kind === "eq") {
+        div.className = "item-eq" + (item.accent ? " accent" : "");
+        try { katex.render(String(item.tex || "").replace(/^\$+|\$+$/g, ""), div, { throwOnError: false }); }
+        catch { div.textContent = item.tex || ""; }
+      } else if (item.kind === "note") {
+        div.className = "item-note"; renderMixed(div, item.tex || "");
+      } else {
+        div.className = "item-text"; renderMixed(div, item.tex || "");
+      }
+      body.appendChild(div); els.push(div);
+    }
+    return els;
+  }
+
+  // Three.js 3D Cutaway 4-Stroke Bike Engine + Rear Wheel Drive!
+  const canvas = document.getElementById("eng-canvas");
+  const W = 740, H = 472;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1); renderer.setSize(W, H, false); renderer.setClearColor(0x171718, 1);
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x171718);
+  const camera = new THREE.PerspectiveCamera(34, W / H, 0.1, 100);
+  camera.position.set(1.2, 1.35, 11.4);
+  camera.lookAt(0.45, 0.15, 0);
+
+  scene.add(new THREE.AmbientLight(0xffffff, 0.65));
+  const key = new THREE.DirectionalLight(0xfff5e4, 0.95); key.position.set(5, 8, 7); scene.add(key);
+  const rim = new THREE.DirectionalLight(0x6EC6E8, 0.42); rim.position.set(-5, 3, -4); scene.add(rim);
+
+  const grid = new THREE.GridHelper(16, 16, 0x2c2c2e, 0x202022);
+  grid.position.y = -2.65; scene.add(grid);
+
+  // Engine geometry constants (centered at x = -1.45 so rear wheel sits at x = +2.55!)
+  const EX = -1.55;
+  const crankY = -1.05;
+  const rCrank = 0.72;
+  const rodLen = 2.05;
+  const cylR = 0.92;
+  const yHead = crankY + rCrank + rodLen + 0.78; // top of combustion chamber (clearance above TDC piston crown)
+
+  // Translucent cutaway cylinder liner + outline
+  const cylShell = new THREE.Mesh(
+    new THREE.CylinderGeometry(cylR + 0.08, cylR + 0.08, 2.55, 28, 1, true),
+    new THREE.MeshStandardMaterial({ color: 0x7a808a, roughness: 0.4, metalness: 0.7, transparent: true, opacity: 0.20, side: THREE.DoubleSide, depthWrite: false })
+  );
+  cylShell.renderOrder = 3;
+  cylShell.position.set(EX, 1.25, 0);
+  scene.add(cylShell);
+
+  // Cutaway side walls (left & right metallic frame bars so it reads unmistakably as a cylinder!)
+  const wallMat = new THREE.MeshStandardMaterial({ color: 0x5c626d, roughness: 0.45, metalness: 0.72 });
+  const cylRimTop = new THREE.Mesh(new THREE.TorusGeometry(cylR + 0.08, 0.06, 10, 32), wallMat);
+  cylRimTop.rotation.x = Math.PI / 2; cylRimTop.position.set(EX, yHead, 0);
+  const cylRimBot = cylRimTop.clone(); cylRimBot.position.y = -0.05;
+  scene.add(cylRimTop, cylRimBot);
+
+  // Dynamic glowing gas chamber volume (between piston crown and cylinder head!)
+  const gasMat = new THREE.MeshBasicMaterial({ color: 0x6EC6E8, transparent: true, opacity: 0.48 });
+  const gasCyl = new THREE.Mesh(new THREE.CylinderGeometry(cylR - 0.03, cylR - 0.03, 1.0, 24), gasMat);
+  gasCyl.renderOrder = 1;
+  scene.add(gasCyl);
+
+  // Intake port (left, cool blue) & Exhaust port (right, warm orange)
+  const inPort = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.24, 0.24, 1.15, 16),
+    new THREE.MeshStandardMaterial({ color: 0x6EC6E8, transparent: true, opacity: 0.34, roughness: 0.3 })
+  );
+  inPort.rotation.z = 1.05; inPort.position.set(EX - 0.92, yHead + 0.36, 0);
+  const exPort = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.24, 0.24, 1.15, 16),
+    new THREE.MeshStandardMaterial({ color: 0xE07856, transparent: true, opacity: 0.34, roughness: 0.3 })
+  );
+  exPort.rotation.z = -1.05; exPort.position.set(EX + 0.92, yHead + 0.36, 0);
+  scene.add(inPort, exPort);
+
+  // Animated Intake & Exhaust Valves (stem + poppet head moving down when open!)
+  function makeValve(color) {
+    const g = new THREE.Group();
+    const m = new THREE.MeshStandardMaterial({ color, roughness: 0.25, metalness: 0.72 });
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.78, 12), m);
+    stem.position.y = 0.39;
+    const head = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.14, 18), m);
+    head.rotation.x = Math.PI;
+    g.add(stem, head);
+    return g;
+  }
+  const valveIn = makeValve(0x6EC6E8);
+  const valveEx = makeValve(0xE07856);
+  valveIn.position.set(EX - 0.44, yHead + 0.04, 0);
+  valveEx.position.set(EX + 0.44, yHead + 0.04, 0);
+  scene.add(valveIn, valveEx);
+
+  // Spark plug at top center + ignition flash burst
+  const plugBody = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.11, 0.11, 0.62, 14),
+    new THREE.MeshStandardMaterial({ color: 0xE8E3D9, roughness: 0.35 })
+  );
+  plugBody.position.set(EX, yHead + 0.32, 0);
+  const sparkMat = new THREE.MeshBasicMaterial({ color: 0xFFF7A8, transparent: true, opacity: 0.0, depthWrite: false });
+  const sparkFlash = new THREE.Mesh(new THREE.SphereGeometry(0.42, 18, 18), sparkMat);
+  sparkFlash.position.set(EX, yHead - 0.14, 0);
+  scene.add(plugBody, sparkFlash);
+
+  // Piston assembly (crown + rings + wrist pin)
+  const piston = new THREE.Group();
+  const pMat = new THREE.MeshStandardMaterial({ color: 0xC8CED8, roughness: 0.28, metalness: 0.78 });
+  const pBody = new THREE.Mesh(new THREE.CylinderGeometry(cylR - 0.04, cylR - 0.04, 0.86, 26), pMat);
+  pBody.position.y = -0.43;
+  const ringMat = new THREE.MeshStandardMaterial({ color: 0xE8D44D, roughness: 0.3, metalness: 0.8 });
+  for (const ry of [-0.14, -0.28]) {
+    const r = new THREE.Mesh(new THREE.TorusGeometry(cylR - 0.03, 0.025, 8, 28), ringMat);
+    r.rotation.x = Math.PI / 2; r.position.y = ry; piston.add(r);
+  }
+  const wristPin = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.65, 14), new THREE.MeshStandardMaterial({ color: 0xE8D44D, metalness: 0.8, roughness: 0.25 }));
+  wristPin.rotation.x = Math.PI / 2; wristPin.position.y = -0.52;
+  piston.add(pBody, wristPin);
+  scene.add(piston);
+
+  // Connecting rod
+  const conRod = new THREE.Mesh(
+    new THREE.BoxGeometry(0.20, rodLen, 0.18),
+    new THREE.MeshStandardMaterial({ color: 0xD98A4E, roughness: 0.3, metalness: 0.72 })
+  );
+  scene.add(conRod);
+
+  // Spinning Crankshaft disc + crankpin
+  const crankGroup = new THREE.Group();
+  crankGroup.position.set(EX, crankY, 0);
+  const crankDisc = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.95, 0.95, 0.28, 28),
+    new THREE.MeshStandardMaterial({ color: 0x3b3f47, roughness: 0.4, metalness: 0.78 })
+  );
+  crankDisc.rotation.x = Math.PI / 2;
+  const crankArm = new THREE.Mesh(
+    new THREE.BoxGeometry(0.24, rCrank, 0.34),
+    new THREE.MeshStandardMaterial({ color: 0x9A9384, roughness: 0.35, metalness: 0.75 })
+  );
+  crankArm.position.y = rCrank * 0.5;
+  const crankPin = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.12, 0.12, 0.42, 14),
+    new THREE.MeshStandardMaterial({ color: 0xE8D44D, metalness: 0.85, roughness: 0.2 })
+  );
+  crankPin.rotation.x = Math.PI / 2; crankPin.position.y = rCrank;
+  crankGroup.add(crankDisc, crankArm, crankPin);
+  scene.add(crankGroup);
+
+  // Drive chain & Rear Bike Wheel (on the right!)
+  const WX = 2.65, WY = crankY + 0.05;
+  const rearSprocket = new THREE.Mesh(
+    new THREE.TorusGeometry(0.55, 0.075, 10, 24),
+    new THREE.MeshStandardMaterial({ color: 0x9A9384, metalness: 0.78, roughness: 0.3 })
+  );
+  rearSprocket.position.set(WX, WY, 0);
+  scene.add(rearSprocket);
+
+  const wheelGroup = new THREE.Group();
+  wheelGroup.position.set(WX, WY, 0);
+  const tire = new THREE.Mesh(
+    new THREE.TorusGeometry(1.42, 0.20, 14, 38),
+    new THREE.MeshStandardMaterial({ color: 0x262628, roughness: 0.9 })
+  );
+  const rimRing = new THREE.Mesh(
+    new THREE.TorusGeometry(1.18, 0.055, 10, 32),
+    new THREE.MeshStandardMaterial({ color: 0x6EC6E8, metalness: 0.65, roughness: 0.3 })
+  );
+  const hub = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.24, 0.24, 0.36, 18),
+    new THREE.MeshStandardMaterial({ color: 0xE8D44D, metalness: 0.75, roughness: 0.25 })
+  );
+  hub.rotation.x = Math.PI / 2;
+  wheelGroup.add(tire, rimRing, hub);
+  for (let i = 0; i < 6; i++) {
+    const sp = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.34, 0.06), new THREE.MeshStandardMaterial({ color: 0x9A9384, metalness: 0.7 }));
+    sp.rotation.z = i * (Math.PI / 6);
+    wheelGroup.add(sp);
+  }
+  scene.add(wheelGroup);
+
+  // Upper & lower chain links moving from crankshaft to rear sprocket!
+  const chainMat = new THREE.MeshStandardMaterial({ color: 0xE8D44D, metalness: 0.75, roughness: 0.3 });
+  const chainBeads = [];
+  for (let i = 0; i < 16; i++) {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.08, 0.14), chainMat);
+    scene.add(b); chainBeads.push(b);
+  }
+
+  // Intake / exhaust particle puffs
+  const inPuffs = [], exPuffs = [];
+  for (let i = 0; i < 5; i++) {
+    const mi = new THREE.Mesh(new THREE.SphereGeometry(0.095, 10, 10), new THREE.MeshBasicMaterial({ color: 0x7BD3F7, transparent: true, opacity: 0 }));
+    const me = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), new THREE.MeshBasicMaterial({ color: 0xE07856, transparent: true, opacity: 0 }));
+    scene.add(mi, me); inPuffs.push(mi); exPuffs.push(me);
+  }
+
+  // Projected 3D tags
+  const overlay = document.getElementById("overlay");
+  function makeTag(txt, color) {
+    const el = document.createElement("div"); el.className = "tag3d"; el.style.color = color; el.innerHTML = txt;
+    overlay.appendChild(el); return el;
+  }
+  const tagIn = makeTag("Intake Valve", "#6EC6E8");
+  const tagEx = makeTag("Exhaust Valve", "#E07856");
+  const tagSpark = makeTag("Spark Plug", "#E8D44D");
+  const tagPiston = makeTag("Piston", "#F5F0E8");
+  const tagCrank = makeTag("Crankshaft", "#9A9384");
+  const tagWheel = makeTag("Rear Wheel", "#6EC6E8");
+  function placeTag(el, v, active = false) {
+    const p = v.clone().project(camera);
+    el.style.left = `${(p.x * 0.5 + 0.5) * W}px`;
+    el.style.top = `${(-p.y * 0.5 + 0.5) * H}px`;
+    el.classList.toggle("active", active);
+  }
+
+  // Smooth piecewise crank angle θ(t): Step 0=Intake(0-180°), 1=Compression(180-360°), 2=Power(360-540°), 3=Exhaust(540-720°), 4=fast full cycles (720-2160°)!
+  function crankDegAt(t) {
+    const s = stepStarts;
+    const d0 = STEPS[0]?.duration ?? 7, d1 = STEPS[1]?.duration ?? 7, d2 = STEPS[2]?.duration ?? 7, d3 = STEPS[3]?.duration ?? 7, d4 = STEPS[4]?.duration ?? 7;
+    if (t < s[1]) return ((t - s[0]) / d0) * 180;
+    if (t < s[2]) return 180 + ((t - s[1]) / d1) * 180;
+    if (t < s[3]) return 360 + ((t - s[2]) / d2) * 180;
+    if (s.length > 4 && t < s[4]) return 540 + ((t - s[3]) / d3) * 180;
+    const t4 = s.length > 4 ? s[4] : s[3];
+    return 720 + ((t - t4) / d4) * 1440; // 2 fast continuous cycles!
+  }
+
+  const easeOut = (x) => 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3);
+  let activeIdx = -1, activeEls = [], curTime = 0, playing = !isExport, lastTs = null;
+
+  function setFrameTime(tSec) {
+    curTime = Math.max(0, Math.min(TOTAL_DURATION, Number(tSec) || 0));
+    document.getElementById("progress-fill").style.width = `${(curTime / TOTAL_DURATION * 100).toFixed(2)}%`;
+    document.getElementById("scrubber").value = curTime.toFixed(2);
+    const fmt = (s) => `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,"0")}`;
+    document.getElementById("time-label").textContent = `${fmt(curTime)} / ${fmt(TOTAL_DURATION)}`;
+
+    let sIdx = 0;
+    for (let i = 0; i < stepStarts.length; i++) if (curTime >= stepStarts[i]) sIdx = i;
+    if (sIdx !== activeIdx) { activeIdx = sIdx; activeEls = buildStepDOM(sIdx); }
+    const localT = curTime - stepStarts[sIdx];
+    activeEls.forEach((el, i) => {
+      const a = easeOut((localT - i * 0.4) / 0.45);
+      el.style.opacity = a.toFixed(3);
+      el.style.transform = `translateY(${((1 - a) * 10).toFixed(1)}px)`;
+    });
+
+    const totalDeg = crankDegAt(curTime);
+    const deg = ((totalDeg % 720) + 720) % 720;
+    const th = (totalDeg * Math.PI) / 180;
+
+    // Exact slider-crank kinematics (clockwise crank: rotation.z = -th)
+    crankGroup.rotation.z = -th;
+    const pinX = EX + rCrank * Math.sin(th);
+    const pinY = crankY + rCrank * Math.cos(th);
+    const wristY = pinY + Math.sqrt(Math.max(0.01, rodLen * rodLen - (pinX - EX) * (pinX - EX)));
+    const crownY = wristY + 0.52;
+    piston.position.set(EX, crownY, 0);
+
+    // Connecting rod midpoint + angle between pin and wrist
+    conRod.position.set((EX + pinX) * 0.5, (wristY + pinY) * 0.5, 0);
+    conRod.rotation.z = Math.atan2(pinX - EX, wristY - pinY);
+
+    // Rear wheel spins proportionally via drive chain (gear ratio 0.42!)
+    wheelGroup.rotation.z = -th * 0.42;
+    rearSprocket.rotation.z = -th * 0.42;
+    const chainPhase = (totalDeg / 360) * 0.35;
+    chainBeads.forEach((b, i) => {
+      const u = ((i / chainBeads.length + chainPhase) % 1 + 1) % 1;
+      if (u < 0.5) {
+        const f = u * 2;
+        b.position.set(EX + (WX - EX) * f, crankY + 0.52, 0.22);
+      } else {
+        const f = (u - 0.5) * 2;
+        b.position.set(WX + (EX - WX) * f, crankY - 0.46, 0.22);
+      }
+    });
+
+    // Chamber volume color & height!
+    const gasH = Math.max(0.18, yHead - crownY);
+    gasCyl.scale.set(1, gasH, 1);
+    gasCyl.position.set(EX, crownY + gasH * 0.5, 0);
+
+    let strokeIdx = 0, strokeName = "Intake", valveText = "IN Open";
+    let inOpen = 0, exOpen = 0, sparkAlpha = 0;
+    if (deg < 180) {
+      strokeIdx = 0; strokeName = "Intake"; valveText = "IN Open";
+      inOpen = Math.sin((deg / 180) * Math.PI);
+      gasMat.color.setHex(0x6EC6E8); gasMat.opacity = 0.48;
+    } else if (deg < 360) {
+      strokeIdx = 1; strokeName = "Compression"; valveText = "Both Shut";
+      const c = (deg - 180) / 180;
+      gasMat.color.lerpColors(new THREE.Color(0x6EC6E8), new THREE.Color(0xE8D44D), c);
+      gasMat.opacity = 0.46 + 0.36 * c;
+    } else if (deg < 540) {
+      strokeIdx = 2; strokeName = "Power"; valveText = "Both Shut";
+      const pw = (deg - 360) / 180;
+      sparkAlpha = pw < 0.22 ? Math.sin((pw / 0.22) * Math.PI) : 0;
+      gasMat.color.lerpColors(new THREE.Color(0xFFF394), new THREE.Color(0xE07856), Math.min(1, pw * 1.4));
+      gasMat.opacity = 0.88 - 0.38 * pw;
+    } else {
+      strokeIdx = 3; strokeName = "Exhaust"; valveText = "EX Open";
+      exOpen = Math.sin(((deg - 540) / 180) * Math.PI);
+      gasMat.color.setHex(0xA69285); gasMat.opacity = 0.50 * (1 - (deg - 540) / 180 * 0.45);
+    }
+    valveIn.position.y = yHead + 0.04 - inOpen * 0.26;
+    valveEx.position.y = yHead + 0.04 - exOpen * 0.26;
+    sparkMat.opacity = sparkAlpha;
+    sparkFlash.scale.setScalar(0.6 + sparkAlpha * 1.15);
+
+    // Intake & Exhaust animated gas puffs
+    inPuffs.forEach((m, i) => {
+      const f = ((deg / 180) + i / inPuffs.length) % 1;
+      m.visible = strokeIdx === 0;
+      m.position.set(EX - 1.35 + f * 0.9, yHead + 0.55 - f * 0.72, 0.15);
+      m.material.opacity = Math.sin(f * Math.PI) * 0.85;
+    });
+    exPuffs.forEach((m, i) => {
+      const f = (((deg - 540) / 180) + i / exPuffs.length) % 1;
+      m.visible = strokeIdx === 3;
+      m.position.set(EX + 0.55 + f * 0.95, yHead - 0.05 + f * 0.68, 0.15);
+      m.material.opacity = Math.sin(f * Math.PI) * 0.8;
+    });
+
+    // Update HUD cards & badges
+    document.getElementById("hud-deg").textContent = `${Math.round(deg)}\u00B0`;
+    document.getElementById("hud-stroke").textContent = strokeName;
+    document.getElementById("hud-valves").textContent = valveText;
+    for (let i = 0; i < 4; i++) {
+      document.getElementById(`sc-${i}`).classList.toggle("active", i === strokeIdx || sIdx === 4);
+    }
+
+    // Ensure cylinder cutaway renders cleanly over the glowing gas volume
+    camera.position.set(0.55 + Math.sin(curTime * 0.2) * 0.35, 1.05 + Math.cos(curTime * 0.18) * 0.14, 12.6);
+    camera.lookAt(0.55, 0.15, 0);
+
+    placeTag(tagIn, new THREE.Vector3(EX - 1.75, yHead + 0.88, 0.1), strokeIdx === 0);
+    placeTag(tagEx, new THREE.Vector3(EX + 1.65, yHead + 0.88, 0.1), strokeIdx === 3);
+    placeTag(tagSpark, new THREE.Vector3(EX, yHead + 1.05, 0.1), strokeIdx === 2 && deg < 430);
+    placeTag(tagPiston, new THREE.Vector3(EX - 1.45, crownY - 0.38, 0.2), false);
+    placeTag(tagCrank, new THREE.Vector3(EX, crankY - 1.18, 0.2), false);
+    placeTag(tagWheel, new THREE.Vector3(WX, WY - 1.78, 0.2), sIdx === 4);
+
+    renderer.render(scene, camera);
+    return true;
+  }
+
+  function raf(ts) {
+    if (!isExport && playing) {
+      if (lastTs != null) {
+        curTime += (ts - lastTs) / 1000;
+        if (curTime >= TOTAL_DURATION) curTime = 0;
+        setFrameTime(curTime);
+      }
+      lastTs = ts;
+    } else lastTs = null;
+    requestAnimationFrame(raf);
+  }
+  document.getElementById("play-btn").addEventListener("click", (e) => {
+    playing = !playing; e.target.textContent = playing ? "Pause" : "Play";
+  });
+  document.getElementById("scrubber").addEventListener("input", (e) => {
+    playing = false; document.getElementById("play-btn").textContent = "Play";
+    setFrameTime(parseFloat(e.target.value));
+  });
+
+  window.__READY = false;
+  window.__setFrameTime = setFrameTime;
+  setFrameTime(0);
+  document.fonts.ready.then(() => { window.__READY = true; });
+  requestAnimationFrame(raf);
+})();
+</script>
+</body>
+</html>

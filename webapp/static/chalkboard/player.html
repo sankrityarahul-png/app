@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Chalkboard Three.js Player</title>
+<link rel="stylesheet" href="vendor/katex/katex.min.css" />
+<style>
+  :root {
+    --bg: #1C1C1C;
+    --bg-subtle: #252525;
+    --grid: #2E2E2E;
+    --focus-primary: #E8D44D;
+    --focus-secondary: #6EC6E8;
+    --context-muted: #9A9384;
+    --accent-warm: #E07856;
+    --accent-cool: #7BD3F7;
+    --accent-meta: #B49FE3;
+    --body: #F5F0E8;
+    --stroke: #F5F0E8;
+    --stroke-muted: #8A8476;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: #111;
+    color: var(--body);
+    font-family: "KaTeX_Main", "Latin Modern Roman", "Cambria", "Georgia", serif;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #stage {
+    position: relative;
+    flex: 0 0 1280px;
+    width: 1280px;
+    height: 720px;
+    background: var(--bg);
+    overflow: hidden;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.65);
+    transform-origin: center center;
+  }
+  body.export #stage {
+    box-shadow: none;
+  }
+
+  /* Header / title band */
+  #header {
+    position: absolute;
+    left: 48px;
+    right: 48px;
+    top: 22px;
+    height: 68px;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 20px;
+    border-bottom: 1.5px solid var(--grid);
+    padding-bottom: 10px;
+    z-index: 20;
+  }
+  #title {
+    font-size: 34px;
+    font-weight: 400;
+    letter-spacing: 0.01em;
+    color: var(--body);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+  #subtitle {
+    font-size: 13px;
+    color: var(--context-muted);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  /* Main split body */
+  #main {
+    position: absolute;
+    left: 36px;
+    right: 36px;
+    top: 104px;
+    bottom: 42px;
+    display: flex;
+    gap: 20px;
+  }
+  body.no-controls #main {
+    bottom: 24px;
+  }
+  #left-zone {
+    position: relative;
+    flex: 0 0 568px;
+    height: 100%;
+    overflow: hidden;
+  }
+  #plot-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  #plot-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  #leader-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .tick-label {
+    position: absolute;
+    font-size: 16px;
+    color: var(--context-muted);
+    transform: translate(-50%, -50%);
+    white-space: nowrap;
+  }
+  .axis-label {
+    position: absolute;
+    font-size: 23px;
+    color: var(--body);
+    transform: translate(-50%, -50%);
+    white-space: nowrap;
+  }
+  .plot-label {
+    position: absolute;
+    font-size: 18px;
+    transform: translate(-50%, -50%);
+    white-space: nowrap;
+    padding: 2px 5px;
+    border-radius: 4px;
+    background: rgba(28, 28, 28, 0.72);
+    transition: none;
+  }
+
+  #right-zone {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    padding: 12px 18px 8px 18px;
+    overflow: hidden;
+  }
+  #stage.mode-none #left-zone { display: none; }
+  #stage.mode-none #right-zone {
+    max-width: 960px;
+    margin: 0 auto;
+    align-items: center;
+  }
+
+  #step-heading {
+    font-size: 25px;
+    color: var(--focus-primary);
+    font-weight: 700;
+    margin-bottom: 18px;
+    text-align: center;
+    min-height: 36px;
+  }
+  #step-heading .katex { font-size: 0.96em; }
+
+  #step-body {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 20px;
+    width: 100%;
+  }
+
+  .step-item {
+    width: 100%;
+    text-align: center;
+    line-height: 1.4;
+    will-change: opacity, transform;
+  }
+  .step-item.kind-text {
+    font-size: 25px;
+    color: var(--body);
+  }
+  .step-item.kind-eq {
+    font-size: 31px;
+    color: var(--body);
+  }
+  .step-item.kind-box {
+    width: auto;
+    min-width: 240px;
+    max-width: 96%;
+    font-size: 27px;
+    padding: 12px 26px;
+    border-radius: 10px;
+    background: var(--bg-subtle);
+    border: 2.5px solid var(--focus-primary);
+    color: var(--focus-primary);
+  }
+  .step-item.kind-note {
+    font-size: 21px;
+    color: var(--context-muted);
+  }
+
+  /* MCQ Options */
+  #options-wrap {
+    width: 100%;
+    max-width: 520px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 8px;
+  }
+  .opt-box {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 15px 22px;
+    border-radius: 10px;
+    background: var(--bg-subtle);
+    border: 2px solid var(--stroke-muted);
+    color: var(--context-muted);
+    font-size: 23px;
+    will-change: opacity, transform, border-color;
+  }
+  .opt-box.is-answer {
+    border-width: 3px;
+    border-color: var(--focus-primary);
+    color: var(--focus-primary);
+    box-shadow: 0 0 24px rgba(232, 212, 77, 0.16);
+  }
+
+  /* Minimal export progress bar */
+  #export-progress {
+    position: absolute;
+    left: 48px;
+    right: 48px;
+    bottom: 12px;
+    height: 3px;
+    background: var(--grid);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  #export-progress-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--focus-primary);
+  }
+
+  /* Interactive controls */
+  #controls {
+    position: absolute;
+    left: 36px;
+    right: 36px;
+    bottom: 8px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+    font-size: 13px;
+    color: var(--context-muted);
+    z-index: 30;
+  }
+  body.export #controls { display: none; }
+  #play-btn {
+    background: var(--bg-subtle);
+    border: 1px solid var(--stroke-muted);
+    color: var(--body);
+    border-radius: 6px;
+    padding: 4px 12px;
+    cursor: pointer;
+    font-size: 12px;
+  }
+  #play-btn:hover { border-color: var(--focus-primary); color: var(--focus-primary); }
+  #scrubber {
+    flex: 1;
+    accent-color: var(--focus-primary);
+    cursor: pointer;
+  }
+  #time-label { min-width: 82px; text-align: right; font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="header">
+    <div id="title"></div>
+    <div id="subtitle"></div>
+  </div>
+  <div id="main">
+    <div id="left-zone">
+      <canvas id="plot-canvas"></canvas>
+      <div id="plot-overlay">
+        <svg id="leader-svg"></svg>
+      </div>
+    </div>
+    <div id="right-zone">
+      <div id="step-heading"></div>
+      <div id="step-body"></div>
+    </div>
+  </div>
+  <div id="export-progress"><div id="export-progress-fill"></div></div>
+  <div id="controls">
+    <button id="play-btn">Pause</button>
+    <input id="scrubber" type="range" min="0" max="1" step="0.01" value="0" />
+    <span id="time-label">0:00 / 0:00</span>
+  </div>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<script src="vendor/katex/katex.min.js"></script>
+<script>
+(() => {
+  const ROLE_COLORS = {
+    bg: "#1C1C1C",
+    bg_subtle: "#252525",
+    grid: "#2E2E2E",
+    focus_primary: "#E8D44D",
+    focus_secondary: "#6EC6E8",
+    context_muted: "#9A9384",
+    accent_warm: "#E07856",
+    accent_cool: "#7BD3F7",
+    accent_meta: "#B49FE3",
+    body: "#F5F0E8",
+    stroke: "#F5F0E8",
+    stroke_muted: "#8A8476",
+  };
+  const roleColor = (name) => ROLE_COLORS[name] || ROLE_COLORS.body;
+  const easeOutCubic = (x) => 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3);
+  const clamp01 = (x) => Math.max(0, Math.min(1, x));
+
+  // Scale stage cleanly to fit browser viewport while keeping 1280x720 internal coords
+  const params = new URLSearchParams(location.search);
+  const isExport = params.get("export") === "1";
+  if (isExport) {
+    document.body.classList.add("export");
+    document.body.classList.add("no-controls");
+  }
+  const stage = document.getElementById("stage");
+  function fitStage() {
+    if (isExport) { stage.style.transform = "none"; return; }
+    const s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    stage.style.transform = `scale(${s})`;
+  }
+  window.addEventListener("resize", fitStage);
+  fitStage();
+
+  // Render inline prose with $...$ math via KaTeX, or pure math via KaTeX
+  function renderMixed(el, text) {
+    el.innerHTML = "";
+    const str = String(text ?? "");
+    const parts = str.split(/(\$[^$]+\$)/g);
+    for (const part of parts) {
+      if (!part) continue;
+      if (part.startsWith("$") && part.endsWith("$") && part.length >= 2) {
+        const span = document.createElement("span");
+        const expr = part.slice(1, -1);
+        try { katex.render(expr, span, { throwOnError: false, displayMode: false }); }
+        catch { span.textContent = expr; }
+        el.appendChild(span);
+      } else {
+        el.appendChild(document.createTextNode(part));
+      }
+    }
+  }
+  // Render pure math if it looks like a math expression without plain English phrases; else mixed prose
+  function renderPlotLabel(el, raw) {
+    const str = String(raw ?? "").trim();
+    if (!str) return;
+    if (str.includes("$") || /\b[a-zA-Z]{3,}\s+[a-zA-Z]{3,}\b/.test(str.replace(/\\[a-zA-Z]+/g, ""))) {
+      renderMixed(el, str);
+    } else {
+      renderMath(el, str, false);
+    }
+  }
+  function renderMath(el, tex, displayMode = false) {
+    el.innerHTML = "";
+    let cleaned = String(tex ?? "").trim();
+    if (cleaned.startsWith("$") && cleaned.endsWith("$")) cleaned = cleaned.slice(1, -1);
+    try { katex.render(cleaned, el, { throwOnError: false, displayMode }); }
+    catch { el.textContent = cleaned; }
+  }
+
+  // Safe math expression evaluator (strict whitelist, no arbitrary code execution)
+  const ALLOWED_IDENTS = new Set([
+    "x", "y", "z", "s", "t", "u", "v",
+    "sin", "cos", "tan", "asin", "acos", "atan",
+    "sinh", "cosh", "tanh", "exp", "log", "sqrt", "abs",
+    "pow", "min", "max", "floor", "ceil", "pi", "e", "PI", "E",
+  ]);
+  function compileExpr(raw, varName = "x") {
+    if (typeof raw !== "string") return () => NaN;
+    let expr = raw.trim().replace(/\^/g, "**");
+    if (!expr || !/^[0-9a-zA-Z_+\-*/().,\s]+$/.test(expr)) {
+      return () => NaN;
+    }
+    const idents = expr.match(/[a-zA-Z_][a-zA-Z0-9_]*/g) || [];
+    for (const id of idents) {
+      if (!ALLOWED_IDENTS.has(id)) return () => NaN;
+    }
+    try {
+      const fn = new Function(
+        "vars",
+        `const {sin,cos,tan,asin,acos,atan,sinh,cosh,tanh,exp,log,sqrt,abs,pow,min,max,floor,ceil} = Math;
+         const pi = Math.PI, PI = Math.PI, e = Math.E, E = Math.E;
+         const x = vars.x ?? 0, y = vars.y ?? 0, z = vars.z ?? 0, s = vars.s ?? 0, t = vars.t ?? 0, u = vars.u ?? 0, v = vars.v ?? 0;
+         return (${expr});`
+      );
+      return (val) => {
+        try {
+          const out = varName === "param"
+            ? fn({ s: val, t: val, u: val, v: val, y: val })
+            : fn({ [varName]: val });
+          return Number.isFinite(out) ? out : NaN;
+        } catch { return NaN; }
+      };
+    } catch { return () => NaN; }
+  }
+
+  // Thick anti-aliased 2D ribbon mesh so WebGL lines look crisp and bold (like Manim!)
+  function buildRibbonMesh(pts, width, colorHex, dashed = false) {
+    const group = new THREE.Group();
+    if (pts.length < 2) return group;
+    // Split at NaN gaps
+    const chunks = [];
+    let cur = [];
+    for (const p of pts) {
+      if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) {
+        if (cur.length >= 2) chunks.push(cur);
+        cur = [];
+      } else {
+        cur.push(p);
+      }
+    }
+    if (cur.length >= 2) chunks.push(cur);
+
+    // For dashed lines, sub-split chunks by arc length
+    const finalChunks = [];
+    if (dashed) {
+      const dashLen = width * 4.5, gapLen = width * 3.8;
+      for (const ch of chunks) {
+        let on = true, rem = dashLen;
+        let seg = [ch[0]];
+        for (let i = 1; i < ch.length; i++) {
+          let a = ch[i - 1], b = ch[i];
+          let d = Math.hypot(b.x - a.x, b.y - a.y);
+          while (d > 1e-6) {
+            const step = Math.min(d, rem);
+            const t = step / d;
+            const nx = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+            if (on) seg.push(nx);
+            d -= step; rem -= step; a = nx;
+            if (rem <= 1e-6) {
+              if (on && seg.length >= 2) finalChunks.push(seg);
+              on = !on;
+              rem = on ? dashLen : gapLen;
+              seg = on ? [nx] : [];
+            }
+          }
+        }
+        if (on && seg.length >= 2) finalChunks.push(seg);
+      }
+    } else {
+      finalChunks.push(...chunks);
+    }
+
+    const totalSegs = finalChunks.reduce((acc, c) => acc + c.length - 1, 0);
+    if (totalSegs <= 0) return group;
+
+    const positions = new Float32Array(totalSegs * 6 * 3);
+    let ptr = 0;
+    const hw = width * 0.5;
+    for (const ch of finalChunks) {
+      for (let i = 0; i < ch.length - 1; i++) {
+        const p0 = ch[i], p1 = ch[i + 1];
+        const dx = p1.x - p0.x, dy = p1.y - p0.y;
+        const len = Math.hypot(dx, dy) || 1;
+        const nx = -dy / len * hw, ny = dx / len * hw;
+        const ax = p0.x + nx, ay = p0.y + ny;
+        const bx = p0.x - nx, by = p0.y - ny;
+        const cx = p1.x + nx, cy = p1.y + ny;
+        const dx2 = p1.x - nx, dy2 = p1.y - ny;
+        // Tri 1: a, b, c
+        positions[ptr++] = ax; positions[ptr++] = ay; positions[ptr++] = 0;
+        positions[ptr++] = bx; positions[ptr++] = by; positions[ptr++] = 0;
+        positions[ptr++] = cx; positions[ptr++] = cy; positions[ptr++] = 0;
+        // Tri 2: b, d, c
+        positions[ptr++] = bx; positions[ptr++] = by; positions[ptr++] = 0;
+        positions[ptr++] = dx2; positions[ptr++] = dy2; positions[ptr++] = 0;
+        positions[ptr++] = cx; positions[ptr++] = cy; positions[ptr++] = 0;
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+    const mat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(colorHex),
+      transparent: true,
+      opacity: 1,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.userData.totalVertices = totalSegs * 6;
+    group.add(mesh);
+    group.userData.mesh = mesh;
+    return group;
+  }
+
+  // Runtime state
+  let spec = null;
+  let stepStarts = [];
+  let totalDuration = 10;
+  let renderer, scene, camera;
+  let plotCurves = [];   // { group, step, delay }
+  let plotPoints = [];   // { mesh, halo, labelEl, leaderLine, step, delay }
+  let plot3DObjects = []; // { obj, labelEl, pos, step }
+  let activeStepIdx = -1;
+  let playing = !isExport;
+  let curTime = 0;
+  let lastRafTs = null;
+
+  const canvas = document.getElementById("plot-canvas");
+  const overlay = document.getElementById("plot-overlay");
+  const leaderSvg = document.getElementById("leader-svg");
+  const headingEl = document.getElementById("step-heading");
+  const bodyEl = document.getElementById("step-body");
+  const playBtn = document.getElementById("play-btn");
+  const scrubber = document.getElementById("scrubber");
+  const timeLabel = document.getElementById("time-label");
+  const exportFill = document.getElementById("export-progress-fill");
+
+  function fmtTime(sec) {
+    sec = Math.max(0, Math.floor(sec));
+    return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
+  }
+
+  function clearOverlay() {
+    leaderSvg.innerHTML = "";
+    overlay.querySelectorAll(".tick-label, .axis-label, .plot-label").forEach((n) => n.remove());
+  }
+
+  function projectToPlotPx(vec3) {
+    const W = canvas.clientWidth || 568;
+    const H = canvas.clientHeight || 574;
+    const v = vec3.clone().project(camera);
+    return { x: (v.x * 0.5 + 0.5) * W, y: (-v.y * 0.5 + 0.5) * H };
+  }
+
+  function initThree() {
+    if (!renderer) {
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, preserveDrawingBuffer: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setClearColor(new THREE.Color(ROLE_COLORS.bg), 1);
+    }
+    const W = canvas.clientWidth || 568;
+    const H = canvas.clientHeight || 574;
+    renderer.setSize(W, H, false);
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(ROLE_COLORS.bg);
+  }
+
+  function buildPlot2D(plot) {
+    const [xmin, xmax] = plot.x_range || [-3, 4];
+    const [ymin, ymax] = plot.y_range || [-3, 4];
+    const W = canvas.clientWidth || 568;
+    const H = canvas.clientHeight || 574;
+    const padFrac = 0.14;
+    const rx = xmax - xmin, ry = ymax - ymin;
+    const aspect = W / H;
+    let cx = (xmin + xmax) / 2, cy = (ymin + ymax) / 2;
+    let spanW = rx * (1 + padFrac * 2), spanH = ry * (1 + padFrac * 2);
+    if (spanW / spanH > aspect) spanH = spanW / aspect;
+    else spanW = spanH * aspect;
+
+    camera = new THREE.OrthographicCamera(
+      cx - spanW / 2, cx + spanW / 2,
+      cy + spanH / 2, cy - spanH / 2,
+      -10, 10
+    );
+    camera.position.z = 5;
+
+    const unitPerPx = spanW / W;
+    const axisW = unitPerPx * 2.1;
+    const curveW = unitPerPx * 3.8;
+    const tickH = unitPerPx * 5.5;
+
+    // Subtle background grid
+    const gridPts = [];
+    const xStep = Math.max(1, Math.round(rx / 7));
+    const yStep = Math.max(1, Math.round(ry / 7));
+    for (let x = Math.ceil(xmin / xStep) * xStep; x <= Math.floor(xmax); x += xStep) {
+      if (x === 0) continue;
+      gridPts.push([{ x, y: ymin }, { x, y: ymax }]);
+    }
+    for (let y = Math.ceil(ymin / yStep) * yStep; y <= Math.floor(ymax); y += yStep) {
+      if (y === 0) continue;
+      gridPts.push([{ x: xmin, y }, { x: xmax, y }]);
+    }
+    for (const seg of gridPts) {
+      const g = buildRibbonMesh(seg, unitPerPx * 0.9, ROLE_COLORS.grid, false);
+      g.position.z = -1;
+      scene.add(g);
+    }
+
+    // Main axes
+    const xAxis = buildRibbonMesh([{ x: xmin, y: 0 }, { x: xmax, y: 0 }], axisW, ROLE_COLORS.stroke_muted);
+    const yAxis = buildRibbonMesh([{ x: 0, y: ymin }, { x: 0, y: ymax }], axisW, ROLE_COLORS.stroke_muted);
+    scene.add(xAxis, yAxis);
+
+    // Ticks & KaTeX tick labels
+    for (let x = Math.ceil(xmin / xStep) * xStep; x <= Math.floor(xmax); x += xStep) {
+      if (x === 0) continue;
+      scene.add(buildRibbonMesh([{ x, y: -tickH }, { x, y: tickH }], axisW * 0.8, ROLE_COLORS.stroke_muted));
+      const p = projectToPlotPx(new THREE.Vector3(x, -tickH * 3.3, 0));
+      const el = document.createElement("div");
+      el.className = "tick-label";
+      el.textContent = String(x).replace("-", "\u2212");
+      el.style.left = `${p.x}px`; el.style.top = `${p.y}px`;
+      overlay.appendChild(el);
+    }
+    for (let y = Math.ceil(ymin / yStep) * yStep; y <= Math.floor(ymax); y += yStep) {
+      if (y === 0) continue;
+      scene.add(buildRibbonMesh([{ x: -tickH, y }, { x: tickH, y }], axisW * 0.8, ROLE_COLORS.stroke_muted));
+      const p = projectToPlotPx(new THREE.Vector3(-tickH * 3.6, y, 0));
+      const el = document.createElement("div");
+      el.className = "tick-label";
+      el.textContent = String(y).replace("-", "\u2212");
+      el.style.left = `${p.x}px`; el.style.top = `${p.y}px`;
+      overlay.appendChild(el);
+    }
+    const px = projectToPlotPx(new THREE.Vector3(xmax + unitPerPx * 22, 0, 0));
+    const py = projectToPlotPx(new THREE.Vector3(0, ymax + unitPerPx * 22, 0));
+    const lx = document.createElement("div"); lx.className = "axis-label"; renderMath(lx, plot.x_label || "x");
+    lx.style.left = `${px.x}px`; lx.style.top = `${px.y}px`;
+    const ly = document.createElement("div"); ly.className = "axis-label"; renderMath(ly, plot.y_label || "y");
+    ly.style.left = `${py.x}px`; ly.style.top = `${py.y}px`;
+    overlay.appendChild(lx); overlay.appendChild(ly);
+
+    // Curves
+    for (const c of plot.curves || []) {
+      const pts = [];
+      if (c.type === "parametric") {
+        const fx = compileExpr(c.expr_x, "param");
+        const fy = compileExpr(c.expr_y, "param");
+        const [t0, t1] = c.t_range || [-3, 3];
+        const N = 220;
+        for (let i = 0; i <= N; i++) {
+          const s = t0 + (t1 - t0) * i / N;
+          const x = fx(s), y = fy(s);
+          if (x < xmin - 0.02 || x > xmax + 0.02 || y < ymin - 0.02 || y > ymax + 0.02) pts.push({ x: NaN, y: NaN });
+          else pts.push({ x, y });
+        }
+      } else if (c.type === "line" && Array.isArray(c.p1) && Array.isArray(c.p2)) {
+        const N = 80;
+        for (let i = 0; i <= N; i++) {
+          const f = i / N;
+          const x = c.p1[0] + (c.p2[0] - c.p1[0]) * f;
+          const y = c.p1[1] + (c.p2[1] - c.p1[1]) * f;
+          if (x < xmin - 0.02 || x > xmax + 0.02 || y < ymin - 0.02 || y > ymax + 0.02) pts.push({ x: NaN, y: NaN });
+          else pts.push({ x, y });
+        }
+      } else {
+        const fy = compileExpr(c.expr_y, "x");
+        const [x0, x1] = c.x_range || [xmin, xmax];
+        const N = 220;
+        for (let i = 0; i <= N; i++) {
+          const x = x0 + (x1 - x0) * i / N;
+          const y = fy(x);
+          if (x < xmin - 0.02 || x > xmax + 0.02 || y < ymin - 0.02 || y > ymax + 0.02) pts.push({ x: NaN, y: NaN });
+          else pts.push({ x, y });
+        }
+      }
+      const w = c.dashed ? unitPerPx * 2.0 : (c.role === "focus_primary" ? curveW * 1.15 : curveW);
+      const group = buildRibbonMesh(pts, w, roleColor(c.role || "focus_secondary"), !!c.dashed);
+      group.position.z = c.role === "focus_primary" ? 0.5 : 0.2;
+      scene.add(group);
+
+      let labelEl = null;
+      if (c.label && Array.isArray(c.label_pos)) {
+        labelEl = document.createElement("div");
+        labelEl.className = "plot-label";
+        labelEl.style.color = roleColor(c.role || "focus_secondary");
+        renderPlotLabel(labelEl, c.label);
+        const lp = projectToPlotPx(new THREE.Vector3(c.label_pos[0], c.label_pos[1], 0));
+        labelEl.style.left = `${lp.x}px`; labelEl.style.top = `${lp.y}px`;
+        labelEl.style.opacity = "0";
+        overlay.appendChild(labelEl);
+      }
+      plotCurves.push({ group, labelEl, step: c.step ?? 0, delay: c.delay ?? 0.2 });
+    }
+
+    // Points & leader arrows
+    for (const pt of plot.points || []) {
+      const col = new THREE.Color(roleColor(pt.role || "focus_primary"));
+      const dotR = unitPerPx * 6.2;
+      const halo = new THREE.Mesh(
+        new THREE.CircleGeometry(dotR * 1.9, 28),
+        new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.22, depthWrite: false })
+      );
+      halo.position.set(pt.x, pt.y, 0.8);
+      const dot = new THREE.Mesh(
+        new THREE.CircleGeometry(dotR, 28),
+        new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 1, depthWrite: false })
+      );
+      dot.position.set(pt.x, pt.y, 0.9);
+      scene.add(halo, dot);
+
+      let labelEl = null, leaderLine = null;
+      if (pt.label) {
+        const off = Array.isArray(pt.label_offset) ? pt.label_offset : [0.55, 0.45];
+        const lx = pt.x + off[0], ly = pt.y + off[1];
+        const pp = projectToPlotPx(new THREE.Vector3(pt.x, pt.y, 0));
+        const lp = projectToPlotPx(new THREE.Vector3(lx, ly, 0));
+        labelEl = document.createElement("div");
+        labelEl.className = "plot-label";
+        labelEl.style.color = roleColor(pt.role || "focus_primary");
+        renderPlotLabel(labelEl, pt.label);
+        labelEl.style.left = `${lp.x}px`; labelEl.style.top = `${lp.y}px`;
+        labelEl.style.opacity = "0";
+        overlay.appendChild(labelEl);
+
+        if (Math.hypot(lp.x - pp.x, lp.y - pp.y) > 48) {
+          const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+          const ang = Math.atan2(pp.y - lp.y, pp.x - lp.x);
+          line.setAttribute("x1", (lp.x + Math.cos(ang) * 26).toFixed(1));
+          line.setAttribute("y1", (lp.y + Math.sin(ang) * 20).toFixed(1));
+          line.setAttribute("x2", (pp.x - Math.cos(ang) * 10).toFixed(1));
+          line.setAttribute("y2", (pp.y - Math.sin(ang) * 10).toFixed(1));
+          line.setAttribute("stroke", roleColor(pt.role || "focus_primary"));
+          line.setAttribute("stroke-width", "1.8");
+          line.setAttribute("opacity", "0");
+          leaderSvg.appendChild(line);
+          leaderLine = line;
+        }
+      }
+      plotPoints.push({ dot, halo, labelEl, leaderLine, step: pt.step ?? 0, delay: pt.delay ?? 0.35 });
+    }
+  }
+
+  function makeThickArrow3D(from, to, colorHex, shaftR = 0.06, headR = 0.18, headH = 0.45) {
+    const g = new THREE.Group();
+    const dir = to.clone().sub(from);
+    const len = dir.length();
+    if (len < 1e-4) return g;
+    const unit = dir.clone().normalize();
+    const shaftLen = Math.max(0.05, len - headH);
+    const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(shaftR, shaftR, shaftLen, 16), mat);
+    shaft.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), unit);
+    shaft.position.copy(from).addScaledVector(unit, shaftLen * 0.5);
+    const head = new THREE.Mesh(new THREE.ConeGeometry(headR, headH, 20), mat);
+    head.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), unit);
+    head.position.copy(from).addScaledVector(unit, shaftLen + headH * 0.5);
+    const dotA = new THREE.Mesh(new THREE.SphereGeometry(shaftR * 2.1, 16, 16), mat);
+    dotA.position.copy(from);
+    g.add(shaft, head, dotA);
+    return g;
+  }
+
+  let orbitTarget = new THREE.Vector3(0, 0, 0);
+  let orbitRadius = 9.5;
+  let orbitHeight = 4.2;
+
+  function buildPlot3D(plot) {
+    const W = canvas.clientWidth || 568;
+    const H = canvas.clientHeight || 574;
+    camera = new THREE.PerspectiveCamera(42, W / H, 0.1, 120);
+
+    // Compute bounding box of all geometry so camera always frames the scene cleanly
+    const box = new THREE.Box3();
+    box.expandByPoint(new THREE.Vector3(0, 0, 0));
+    const allKeyPts = [];
+    for (const v of plot.vectors || []) {
+      const f = new THREE.Vector3(...(v.from || [0, 0, 0]));
+      const t = new THREE.Vector3(...(v.to || [1, 1, 1]));
+      box.expandByPoint(f); box.expandByPoint(t);
+      allKeyPts.push(f, t);
+    }
+    for (const pt of plot.points || []) {
+      const p = new THREE.Vector3(pt.x ?? 0, pt.y ?? 0, pt.z ?? 0);
+      box.expandByPoint(p); allKeyPts.push(p);
+    }
+    const center = new THREE.Vector3();
+    const size = new THREE.Vector3();
+    box.getCenter(center);
+    box.getSize(size);
+    const maxDim = Math.max(4.5, size.x, size.y, size.z);
+    orbitTarget = center.clone();
+    orbitRadius = maxDim * 1.95;
+    orbitHeight = maxDim * 0.72;
+
+    const gridScale = Math.ceil(Math.max(6, maxDim * 1.6));
+    const grid = new THREE.GridHelper(gridScale, Math.min(12, gridScale), 0x3b3b3b, 0x262626);
+    scene.add(grid);
+
+    // Crisp RGB/semantic 3D axes from origin
+    const axLen = Math.max(3.5, Math.ceil(maxDim * 0.95));
+    scene.add(makeThickArrow3D(new THREE.Vector3(0, 0, 0), new THREE.Vector3(axLen, 0, 0), 0x9A9384, 0.028, 0.09, 0.24));
+    scene.add(makeThickArrow3D(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, axLen, 0), 0x9A9384, 0.028, 0.09, 0.24));
+    scene.add(makeThickArrow3D(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, axLen), 0x9A9384, 0.028, 0.09, 0.24));
+
+    for (const axInfo of [
+      { pos: new THREE.Vector3(axLen + 0.35, 0, 0), tex: "x" },
+      { pos: new THREE.Vector3(0, axLen + 0.35, 0), tex: "y" },
+      { pos: new THREE.Vector3(0, 0, axLen + 0.35), tex: "z" },
+    ]) {
+      const el = document.createElement("div");
+      el.className = "axis-label";
+      el.style.color = ROLE_COLORS.context_muted;
+      renderMath(el, axInfo.tex);
+      overlay.appendChild(el);
+      plot3DObjects.push({ obj: null, labelEl: el, pos: axInfo.pos, step: 0 });
+    }
+
+    for (const vec of plot.vectors || []) {
+      const from = new THREE.Vector3(...(vec.from || [0, 0, 0]));
+      const to = new THREE.Vector3(...(vec.to || [1, 1, 1]));
+      if (to.distanceTo(from) < 1e-4) continue;
+      const colHex = new THREE.Color(roleColor(vec.role || "focus_primary")).getHex();
+      const arrow = makeThickArrow3D(from, to, colHex, 0.055, 0.16, 0.42);
+      scene.add(arrow);
+      let el = null;
+      if (vec.label) {
+        el = document.createElement("div");
+        el.className = "plot-label";
+        el.style.color = roleColor(vec.role || "focus_primary");
+        renderPlotLabel(el, vec.label);
+        overlay.appendChild(el);
+      }
+      const mid = from.clone().add(to).multiplyScalar(0.5).add(new THREE.Vector3(0, 0.35, 0));
+      plot3DObjects.push({ obj: arrow, labelEl: el, pos: vec.label === "P" ? to.clone().add(new THREE.Vector3(0, 0.4, 0)) : mid, step: vec.step ?? 0 });
+    }
+
+    for (const pl of plot.planes || []) {
+      const rawN = new THREE.Vector3(...(pl.normal || [0, 1, 0]));
+      const nLen = rawN.length() || 1;
+      const normal = rawN.clone().normalize();
+      // Interpret n . x = offset correctly (distance from origin = offset / ||n||)
+      let planeOrigin;
+      if (Array.isArray(pl.point)) {
+        planeOrigin = new THREE.Vector3(...pl.point);
+      } else {
+        const dist = (pl.offset ?? 0) / nLen;
+        planeOrigin = normal.clone().multiplyScalar(dist);
+      }
+      // Project scene centroid onto the plane so the visible quad wraps the actual points!
+      const diff = center.clone().sub(planeOrigin);
+      const projCenter = center.clone().addScaledVector(normal, -diff.dot(normal));
+      const sizeP = Math.max(pl.size ?? 5.5, maxDim * 1.15);
+      const planeGeo = new THREE.PlaneGeometry(sizeP, sizeP);
+      const colObj = new THREE.Color(roleColor(pl.role || "focus_secondary"));
+      const mesh = new THREE.Mesh(
+        planeGeo,
+        new THREE.MeshBasicMaterial({
+          color: colObj,
+          transparent: true,
+          opacity: 0.24,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+        })
+      );
+      const border = new THREE.LineSegments(
+        new THREE.EdgesGeometry(planeGeo),
+        new THREE.LineBasicMaterial({ color: colObj, transparent: true, opacity: 0.78 })
+      );
+      const pg = new THREE.Group();
+      pg.add(mesh, border);
+      pg.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), normal);
+      pg.position.copy(projCenter);
+      scene.add(pg);
+      plot3DObjects.push({ obj: pg, labelEl: null, pos: null, step: pl.step ?? 0 });
+    }
+
+    for (const pt of plot.points || []) {
+      const pos = new THREE.Vector3(pt.x ?? 0, pt.y ?? 0, pt.z ?? 0);
+      const sphere = new THREE.Mesh(
+        new THREE.SphereGeometry(0.14, 20, 20),
+        new THREE.MeshBasicMaterial({ color: new THREE.Color(roleColor(pt.role || "accent_warm")) })
+      );
+      sphere.position.copy(pos);
+      scene.add(sphere);
+      let el = null;
+      if (pt.label) {
+        el = document.createElement("div");
+        el.className = "plot-label";
+        el.style.color = roleColor(pt.role || "accent_warm");
+        renderPlotLabel(el, pt.label);
+        overlay.appendChild(el);
+      }
+      plot3DObjects.push({ obj: sphere, labelEl: el, pos: pos.clone().add(new THREE.Vector3(0, 0.4, 0)), step: pt.step ?? 0 });
+    }
+  }
+
+  function buildStepDOM(stepIdx) {
+    const s = spec.steps[stepIdx];
+    headingEl.innerHTML = "";
+    renderMixed(headingEl, s.heading || "");
+    bodyEl.innerHTML = "";
+
+    const showOptions =
+      Array.isArray(spec.options) &&
+      spec.options.length > 0 &&
+      stepIdx === (spec.answer_step ?? spec.steps.length - 1);
+
+    const els = [];
+    for (const item of s.items || []) {
+      const div = document.createElement("div");
+      const kind = item.kind || "eq";
+      div.className = `step-item kind-${kind}`;
+      div.style.color = roleColor(item.role || (kind === "box" ? "focus_primary" : kind === "note" ? "context_muted" : "body"));
+      if (kind === "box" && item.role) {
+        div.style.borderColor = roleColor(item.role);
+      }
+      if (kind === "text" || kind === "note") renderMixed(div, item.tex || item.text || "");
+      else renderMath(div, item.tex || item.text || "", false);
+      bodyEl.appendChild(div);
+      els.push(div);
+    }
+
+    if (showOptions) {
+      const wrap = document.createElement("div");
+      wrap.id = "options-wrap";
+      spec.options.forEach((opt, i) => {
+        const box = document.createElement("div");
+        box.className = "opt-box" + (i === spec.answer_index ? " is-answer" : "");
+        const tag = document.createElement("span");
+        tag.textContent = `(${i + 1})`;
+        const mathSpan = document.createElement("span");
+        if (String(opt).includes("$") || /[a-zA-Z]{4,}/.test(String(opt).replace(/\\(frac|sqrt|pi|theta|sin|cos|tan|log|ln|quad|cdot|times|pm|infty)/g, ""))) {
+          renderMixed(mathSpan, opt);
+        } else {
+          renderMath(mathSpan, opt);
+        }
+        box.appendChild(tag);
+        box.appendChild(mathSpan);
+        wrap.appendChild(box);
+        els.push(box);
+      });
+      bodyEl.appendChild(wrap);
+    }
+    return els;
+  }
+
+  let activeItemEls = [];
+
+  function loadSpec(newSpec) {
+    spec = newSpec;
+    plotCurves = [];
+    plotPoints = [];
+    plot3DObjects = [];
+    activeStepIdx = -1;
+    clearOverlay();
+
+    const mode = spec.mode || (spec.plot ? "2d" : "none");
+    stage.className = `mode-${mode}`;
+    renderMixed(document.getElementById("title"), spec.title || "Chalkboard Solution");
+    document.getElementById("subtitle").textContent = spec.subtitle || "";
+
+    stepStarts = [];
+    let acc = 0;
+    for (const s of spec.steps || []) {
+      stepStarts.push(acc);
+      acc += Math.max(1.5, Number(s.duration || 4.5));
+    }
+    totalDuration = Math.max(2, acc);
+    scrubber.max = totalDuration.toFixed(2);
+    window.__TOTAL_DURATION = totalDuration;
+
+    if (mode !== "none" && spec.plot) {
+      initThree();
+      if (mode === "3d") buildPlot3D(spec.plot);
+      else buildPlot2D(spec.plot);
+    }
+
+    setFrameTime(0);
+    document.fonts.ready.then(() => { window.__READY = true; });
+  }
+
+  function setFrameTime(tSec) {
+    if (!spec) return false;
+    curTime = Math.max(0, Math.min(totalDuration, Number(tSec) || 0));
+    scrubber.value = curTime.toFixed(2);
+    timeLabel.textContent = `${fmtTime(curTime)} / ${fmtTime(totalDuration)}`;
+    exportFill.style.width = `${(curTime / totalDuration * 100).toFixed(2)}%`;
+
+    // Determine active step
+    let sIdx = 0;
+    for (let i = 0; i < stepStarts.length; i++) {
+      if (curTime >= stepStarts[i]) sIdx = i;
+    }
+    const sStart = stepStarts[sIdx] || 0;
+    const sDur = Math.max(1.5, Number(spec.steps[sIdx]?.duration || 4.5));
+    const localT = curTime - sStart;
+
+    if (sIdx !== activeStepIdx) {
+      activeStepIdx = sIdx;
+      activeItemEls = buildStepDOM(sIdx);
+    }
+
+    // Animate heading + step items smoothly, leaving final hold still
+    const hAlpha = easeOutCubic(clamp01(localT / 0.45));
+    headingEl.style.opacity = hAlpha.toFixed(3);
+    headingEl.style.transform = `translateY(${((1 - hAlpha) * 8).toFixed(1)}px)`;
+
+    const nItems = activeItemEls.length;
+    const revealSpan = Math.min(sDur * 0.58, nItems * 0.72 + 0.5);
+    const gap = nItems > 1 ? revealSpan / nItems : 0;
+    activeItemEls.forEach((el, i) => {
+      const a = easeOutCubic(clamp01((localT - 0.25 - i * gap) / 0.55));
+      el.style.opacity = a.toFixed(3);
+      el.style.transform = `translateY(${((1 - a) * 12).toFixed(1)}px)`;
+    });
+
+    // Update Three.js scene
+    const mode = spec.mode || (spec.plot ? "2d" : "none");
+    if (mode === "2d" && renderer) {
+      for (const c of plotCurves) {
+        let drawP = 0;
+        if (sIdx > c.step) drawP = 1;
+        else if (sIdx === c.step) drawP = easeOutCubic(clamp01((localT - c.delay) / 1.1));
+        const mesh = c.group.userData.mesh;
+        if (mesh) {
+          const totalV = mesh.userData.totalVertices || 0;
+          const count = Math.floor((totalV / 6) * drawP) * 6;
+          mesh.geometry.setDrawRange(0, count);
+          mesh.visible = count > 0;
+        }
+        if (c.labelEl) {
+          const la = sIdx > c.step ? 1 : sIdx === c.step ? easeOutCubic(clamp01((localT - c.delay - 0.35) / 0.45)) : 0;
+          c.labelEl.style.opacity = la.toFixed(3);
+        }
+      }
+      for (const pt of plotPoints) {
+        let pa = 0;
+        if (sIdx > pt.step) pa = 1;
+        else if (sIdx === pt.step) pa = easeOutCubic(clamp01((localT - pt.delay) / 0.45));
+        pt.dot.visible = pa > 0.01;
+        pt.halo.visible = pa > 0.01;
+        pt.dot.material.opacity = pa;
+        pt.halo.material.opacity = pa * 0.24;
+        const sc = 0.5 + 0.5 * pa;
+        pt.dot.scale.set(sc, sc, 1);
+        pt.halo.scale.set(sc, sc, 1);
+        if (pt.labelEl) pt.labelEl.style.opacity = pa.toFixed(3);
+        if (pt.leaderLine) pt.leaderLine.setAttribute("opacity", pa.toFixed(3));
+      }
+      renderer.render(scene, camera);
+    } else if (mode === "3d" && renderer) {
+      const ang = 0.55 + curTime * 0.16;
+      camera.position.set(
+        orbitTarget.x + Math.cos(ang) * orbitRadius,
+        orbitTarget.y + orbitHeight,
+        orbitTarget.z + Math.sin(ang) * orbitRadius
+      );
+      camera.lookAt(orbitTarget);
+      const W = canvas.clientWidth || 568;
+      const H = canvas.clientHeight || 574;
+      for (const item of plot3DObjects) {
+        const vis = sIdx >= item.step;
+        if (item.obj) item.obj.visible = vis;
+        if (item.labelEl && item.pos) {
+          const p = projectToPlotPx(item.pos);
+          const inView = p.x > 18 && p.x < W - 18 && p.y > 18 && p.y < H - 18;
+          item.labelEl.style.left = `${p.x}px`;
+          item.labelEl.style.top = `${p.y}px`;
+          item.labelEl.style.opacity = vis && inView ? "1" : "0";
+        }
+      }
+      renderer.render(scene, camera);
+    }
+    return true;
+  }
+
+  // Interactive playback loop
+  function raf(ts) {
+    if (!isExport && playing && spec) {
+      if (lastRafTs != null) {
+        curTime += (ts - lastRafTs) / 1000;
+        if (curTime >= totalDuration) { curTime = totalDuration; playing = false; playBtn.textContent = "Replay"; }
+        setFrameTime(curTime);
+      }
+      lastRafTs = ts;
+    } else {
+      lastRafTs = null;
+    }
+    requestAnimationFrame(raf);
+  }
+  playBtn.addEventListener("click", () => {
+    if (curTime >= totalDuration - 0.05) curTime = 0;
+    playing = !playing;
+    playBtn.textContent = playing ? "Pause" : "Play";
+  });
+  scrubber.addEventListener("input", (e) => {
+    playing = false; playBtn.textContent = "Play";
+    setFrameTime(parseFloat(e.target.value));
+  });
+
+  window.__READY = false;
+  window.__loadSpec = loadSpec;
+  window.__setFrameTime = setFrameTime;
+  if (window.__SPEC) {
+    loadSpec(window.__SPEC);
+  }
+  requestAnimationFrame(raf);
+})();
+</script>
+</body>
+</html>
