@@ -154,6 +154,18 @@ SPECIAL_PLANS: dict[str, dict[str, Any]] = {
 }
 ALL_PLANS: dict[str, dict[str, Any]] = {**PLANS, **SPECIAL_PLANS}
 
+# TEMPORARY LIVE RAZORPAY TEST — flip to False right after testing to restore real prices.
+TEST_ONE_RUPEE_PRICING = True
+if TEST_ONE_RUPEE_PRICING:
+    for _pid in ("starter", "pro", "max"):
+        PLANS[_pid]["monthly_inr"] = 1
+        PLANS[_pid]["yearly_inr"] = 1
+        PLANS[_pid]["annual_full_inr"] = 12
+        PLANS[_pid]["annual_savings_inr"] = 11
+        PLANS[_pid]["annual_discount_pct"] = 92
+        PLANS[_pid]["effective_monthly_inr"] = 1
+        PLANS[_pid]["deal_label"] = "Live Test • ₹1"
+
 
 def _conn() -> sqlite3.Connection:
     c = sqlite3.connect(str(DB_PATH), check_same_thread=False)
