@@ -21,6 +21,7 @@ venv/
 /imp/neet 2026 Trend analysis.pdf
 /Chalkboard/
 /chalkboard-threejs/
+/chalkboard-app/
 /media/
 
 # Generated runtime artifacts & local writable user DBs
@@ -41,6 +42,7 @@ webapp/bulk_index_all.py
 webapp/start_webapp.ps1
 webapp/sync_user_to_supabase.py
 webapp/upload_pdfs_to_storage.py
+webapp/upload_pdfs_to_r2.py
 
 # Note: keep webapp/data/pyq_bank.db (12 MB read-only archive),
 # webapp/data/imp_library_cache.json, the 9 unique PDFs in imp/,
